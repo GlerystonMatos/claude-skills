@@ -1,0 +1,18 @@
+{
+  "sistema": "Frota",
+  "objetivo": "A pasta `docs-kb/` guarda a documentação da aplicação Frota e de suas integrações para a base de conhecimento do assistente Argos. O envio ao Google Drive é manual.",
+  "publicoProibido": {
+    "classe-unit": "\\b(T(frm|dmd|Kr)[A-Z]\\w+|Kr[A-Z][a-z]\\w+)\\b",
+    "tabela": "\\b(?:T_[A-Z0-9_]{3,}|CTF_[A-Z0-9_]{3,})\\b",
+    "nome-interno": "(?i:\\bComprasWEB\\b|\\busu[aá]rio\\s+(FORTES|SOS|ADM)\\b)|\\bDLib2\\b"
+  },
+  "excecoesDePar": [],
+  "arquivosDeControle": {
+    "_mapa.md": "Mapa técnico, convenções e escopo.",
+    "_mapa-arquivos.csv": "Mapa de arquivos-fonte por módulo.",
+    "_mapa-telas.csv": "Mapa de comandos do menu, permissões e formulários.",
+    "_instrucoes-geracao.md": "Regras e formatos da geração inicial.",
+    "_verificacao.md": "Evidências e pendências da verificação inicial.",
+    "_cobertura.md": "Lacunas encontradas na revisão de cobertura."
+  }
+}

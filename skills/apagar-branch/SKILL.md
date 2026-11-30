@@ -62,9 +62,18 @@ nos dois lugares, desde que a pergunta cite as duas ações e os dois comandos. 
    - remotos integrados: `git branch -r --merged <principal>` (sem `origin/HEAD` e sem o principal);
    - locais cujo upstream sumiu da origem (`git branch -vv`, marcados `: gone]`), com a verificação do passo 3.1, já que podem ter
      commits que nunca foram integrados.
-2. Mostre a lista numerada com o último commit e a data (`git log -1 --format='%h %cs %s' <ref>`) e pergunte quais apagar e onde (local,
-   origem ou os dois). Só os escolhidos seguem.
+   Deixe de fora também os branches permanentes do fluxo do projeto (ex.: `suporte`, `hom`, citados no `CLAUDE.md` do projeto) e
+   avise que ficaram de fora.
+2. Mostre a lista com o último commit e a data (`git log -1 --format='%h %cs %s' <ref>`) e pergunte **um branch de cada vez**, juntando
+   o local e o remoto do mesmo nome numa só pergunta. Cada pergunta diz como o branch está: onde existe (aqui, na origem ou nos dois), o
+   commit de cada lado e se são o mesmo, a data e o assunto, se já está no principal (ou quantos commits faltam), há quanto tempo está
+   parado e se o prefixo indica que é de outra pessoa. As opções são só as que cabem: "apagar aqui e na origem", "só aqui", "só na
+   origem" e "manter". No Claude Code, a ferramenta de pergunta aceita até quatro perguntas por chamada, cada uma sobre um branch. Só os
+   escolhidos seguem.
 3. Antes de executar, mostre a lista final de comandos e peça uma confirmação para o lote; depois siga a seção 3 para cada um (o que não
    estiver integrado continua exigindo a confirmação própria).
+4. Apague os remotos com **um `git push origin --delete <b>` por branch**, conferindo de novo com `git merge-base --is-ancestor`
+   logo antes. Um push com vários branches é recusado inteiro quando um deles falha. `remote ref does not exist` quer dizer que alguém já
+   o apagou: relate e siga para o próximo.
 
 Nunca use `git push --force`, `git push origin :<b>` com curinga, nem apague várias referências com um padrão sem mostrar a lista antes.
