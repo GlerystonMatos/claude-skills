@@ -14,9 +14,16 @@ na conversa). Sem resposta afirmativa clara, não execute; "não" ou silêncio e
 
 Na raiz do repositório atual:
 
+- **Configuração do projeto** (opcional): rode
+  `node "$(git -C "<pasta desta skill>" rev-parse --show-toplevel)/scripts/configuracao.mjs" apagar-branch` (a pasta da skill é uma
+  junção para o `claude-skills`; `..` não serve). Ela pode dizer contra qual branch conferir cada grupo de branches e quais são os
+  branches permanentes; nesse caso prevalece sobre o branch principal abaixo e sobre os exemplos desta skill. `SEM CONFIGURACAO` →
+  siga o padrão abaixo; se o principal da origem não for onde os branches são integrados, pergunte e, no fim, proponha criar
+  `projetos/<repo>/apagar-branch.md`.
 - **Branches pedidos**: o argumento da chamada ou o que o usuário disse. Sem nenhum, vá para o modo de limpeza (seção 4).
 - **Branch principal**: `git symbolic-ref --short refs/remotes/origin/HEAD` (ex.: `origin/main`); sem ele, `origin/main` ou
-  `origin/master`, o que existir. Não descobriu → pergunte qual é e pare até a resposta.
+  `origin/master`, o que existir. Não descobriu → pergunte qual é e pare até a resposta. Onde esta skill diz "principal", use o branch
+  de referência que a configuração indicar para aquele branch.
 - **Branch atual**: `git branch --show-current`.
 - Situação de cada branch, pelas referências que já existem: `git branch --list <b>` e `git branch -r --list origin/<b>`.
 
