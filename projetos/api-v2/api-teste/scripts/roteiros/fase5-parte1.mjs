@@ -130,7 +130,8 @@ confere('empresa sem documentos habilitados não envia eventos', r.status === 40
 sql(`update empresas set documentos_habilitado = true where login in ('testedocs', 'outraemp')`);
 
 console.log('Inclusão de condutor');
-resposta = () => ({ status: 200, corpo: { evento: { cStat: 135, xMotivo: 'Evento registrado e vinculado a MDF-e', nProt: '998877', dhRegEvento: '2026-12-01T10:00:00-03:00' } } });
+resposta = () => ({ status: 200, corpo: { evento: { cStat: 135, xMotivo: 'Evento registrado e vinculado a MDF-e', msg: 'Evento registrado e vinculado a MDF-e',
+    dhRecbto: '2026-12-01T10:00:00', evento: { cStat: 135, nProt: '998877', dhRegEvento: '', chMDFe: chaveMdfe } } } });
 r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-condutor`, { token: app, corpo: { motoristaId: motoristaNovo } });
 confere('usuário sem a permissão de eventos recebe 403', r.status === 403, `${r.status}`);
 r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-condutor`, { token: admin, corpo: {} });
@@ -153,7 +154,7 @@ const inclusao = recebidos.at(-1);
 confere('inclusão aceita devolve o MDF-e com o evento', r.status === 200 && r.corpo?.eventos?.some(e => e.tipo === 'INCLUSAO_CONDUTOR' && e.protocolo === '998877'),
     `${r.status} ${JSON.stringify(r.corpo)?.slice(0, 300)}`);
 confere('envia ao emissor chave, CPF, nome sem espaços e o emitente', inclusao?.caminho === '/Mdfe/InclusaoCondutor' && inclusao.corpo.chave === chaveMdfe
-    && inclusao.corpo.cpf === cpfNovo && inclusao.corpo.xNome === 'Maria Condutora' && inclusao.corpo.emit?.cnpj === '11222333000181', JSON.stringify(inclusao?.corpo)?.slice(0, 300));
+    && inclusao.corpo.cpf === cpfNovo && inclusao.corpo.xNome === 'Maria Condutora' && inclusao.corpo.emit?.cnpj === '11222333000181' && inclusao.corpo.sequencialEvento === 1, JSON.stringify(inclusao?.corpo)?.slice(0, 300));
 confere('a data do registro da SEFAZ fica no evento', sql(`select to_char(data, 'YYYY-MM-DD HH24:MI') from documento_eventos where documento_id=${mdfeId} and tipo='INCLUSAO_CONDUTOR' and protocolo='998877'`) === '2026-12-01 13:00');
 r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-condutor`, { token: admin, corpo: { motoristaId: motoristaNovo } });
 confere('o mesmo condutor não é incluído duas vezes', r.status === 422 && JSON.stringify(r.corpo).includes('já é condutor'), `${r.status} ${JSON.stringify(r.corpo)}`);
@@ -162,13 +163,13 @@ const outroMotorista = Number(sql(`insert into motoristas (empresa_id, nome, cpf
 r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-condutor`, { token: admin, corpo: { motoristaId: outroMotorista } });
 confere('CPF inválido no cadastro pede correção do motorista', r.status === 422 && JSON.stringify(r.corpo).includes('CPF do motorista'), `${r.status} ${JSON.stringify(r.corpo)}`);
 sql(`update motoristas set cpf='39053344705', ativo=true where id=${outroMotorista}; update motoristas set cpf='86288366757' where id=${inativo}`);
-resposta = () => ({ status: 200, corpo: { evento: { cStat: 579, xMotivo: 'Rejeicao: MDF-e encerrado' } } });
+resposta = () => ({ status: 200, corpo: { evento: { cStat: 579, xMotivo: 'Rejeicao: MDF-e encerrado', evento: { cStat: 579, nProt: null } } } });
 r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-condutor`, { token: admin, corpo: { motoristaId: outroMotorista } });
-confere('rejeição da inclusão volta com cStat', r.status === 400 && r.corpo?.cStat === 579, `${r.status} ${JSON.stringify(r.corpo)}`);
+confere('rejeição da inclusão volta com cStat e a próxima inclusão seria a sequência 2', r.status === 400 && r.corpo?.cStat === 579 && recebidos.at(-1).corpo.sequencialEvento === 2, `${r.status} ${JSON.stringify(r.corpo)}`);
 confere('o MDF-e continua autorizado', sql(`select status from documentos where id=${mdfeId}`) === 'AUTORIZADO');
 
 sql(`update documentos set status='ENCERRADO' where id=${mdfeId}`);
-resposta = () => ({ status: 200, corpo: { evento: { cStat: 135, nProt: '1' } } });
+resposta = () => ({ status: 200, corpo: { evento: { cStat: 135, evento: { nProt: '1' } } } });
 r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-condutor`, { token: admin, corpo: { motoristaId: outroMotorista } });
 confere('MDF-e encerrado não aceita inclusão', r.status === 400 && String(r.corpo).includes('não encerrado'), `${r.status} ${JSON.stringify(r.corpo)}`);
 
