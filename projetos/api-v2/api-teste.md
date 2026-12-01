@@ -1,11 +1,14 @@
 # API de teste — api-v2 (NaRota)
 
 Configuração lida pela skill global `api-teste`. O front é o `painel-narota` (pasta irmã); o emissor .NET e o Lazarus não sobem no
-teste (as URLs do emissor apontam para uma porta morta, e a rejeição vira um 400 previsto nos roteiros).
+teste: as URLs do emissor apontam para `http://127.0.0.1:3998/`, que fica fechada (emissor fora do ar, 400 previsto nos roteiros)
+salvo quando um roteiro sobe ali um emissor falso em Node (`Login/Autenticar` mais as respostas do caso) para testar sucesso e
+rejeição da SEFAZ, como o `fase5-parte1.mjs`.
 `<scripts>` = `claude-skills/projetos/api-v2/api-teste/scripts`; rode `node <scripts>/ambiente.mjs` a partir da raiz do api-v2 (ou
 da pasta acima dela, ou com `API_V2=<pasta>`).
 
-- **Do usuário (não derrubar)**: API em 3000, `ng serve` em 4200. **Teste**: API em 3999 (o script recusa parar a 3000).
+- **Do usuário (não derrubar)**: API em 3000, `ng serve` em 4200. **Teste**: API em 3999 (o script recusa parar a 3000) e emissor
+  falso em 3998 (só durante o roteiro que o sobe).
 - **Nunca** usar o banco `narota_v2` nem homologação ou produção. O teste usa o banco vazio `narota_api_teste_documentos`, criado pelo
   Flyway na subida; os roteiros criam as empresas `testedocs` e `outraemp` pelo fluxo normal.
 - `PGPASSWORD` (senha do PostgreSQL local) no ambiente do processo, sem exibir; se não estiver definida, peça ao usuário.
@@ -15,7 +18,7 @@ da pasta acima dela, ou com `API_V2=<pasta>`).
 2. **API**: `node <scripts>/ambiente.mjs api <scratchpad>` encerra só o que escuta na 3999, compila com o JDK 21 (Eclipse Adoptium ou
    `JAVA_HOME_21`; o `java` do PATH não serve) e Lombok 1.18.42 em modo offline (`--online` se faltar dependência), copia o jar para
    `<scratchpad>/api-teste.jar` e sobe com o perfil `hom`, o banco de teste, o lock transacional do Flyway desligado (senão a
-   migração trava), o JobRunr desligado, o emissor e a Rodobank apontando para porta morta. Espera `/token` responder; log em
+   migração trava), o JobRunr desligado, o emissor na 3998 e a Rodobank desligada. Espera `/token` responder; log em
    `<scratchpad>/api-teste.log`. `--sem-build` reaproveita o jar.
    - Sem proxy morto na JVM: o Firebase precisa falar com o Google na subida (o bean do Storage), senão a API não inicia.
    - O fuso da JVM é UTC (`ApiNarotaApplication`); datas comparadas com o banco passam pelo fuso dele.

@@ -121,7 +121,7 @@ async function api(scratchpad) {
         '--spring.datasource.username=postgres',
         '--spring.flyway.postgresql.transactional-lock=false',
         '--org.jobrunr.background-job-server.enabled=false', '--org.jobrunr.dashboard.enabled=false',
-        '--narota.emissor.url=http://127.0.0.1:9/', '--narota.emissor.url-documentos=http://127.0.0.1:9/',
+        '--narota.emissor.url=http://127.0.0.1:3998/', '--narota.emissor.url-documentos=http://127.0.0.1:3998/',
         '--narota.integracoes.rodobank.habilitada=false',
         '--logging.level.net.ttddyy.dsproxy.listener=WARN'];
     const filho = spawn(join(jdk21(), 'bin', 'java'), argumentos, {
