@@ -78,7 +78,10 @@ r = await chamar('POST', `/emissor/cte/${cteErro}/nao-utilizado`, { token: admin
 confere('envio pendente recente é recusado', r.status === 400, `${r.status}`);
 sql(`update documentos set updated_at=(now() at time zone 'utc') - interval '10 minutes' where id=${cteErro}`);
 r = await chamar('POST', `/emissor/cte/${cteErro}/nao-utilizado`, { token: admin, corpo: motivo });
-confere('envio travado é marcado como não utilizado', r.status === 200 && r.corpo?.status === 'NAO_UTILIZADO'
+confere('envio travado sem resposta pede reenvio antes', r.status === 400 && String(r.corpo).includes('pode ter sido autorizado'), `${r.status} ${JSON.stringify(r.corpo)}`);
+sql(`update documentos set status='ERRO' where id=${cteErro}`);
+r = await chamar('POST', `/emissor/cte/${cteErro}/nao-utilizado`, { token: admin, corpo: motivo });
+confere('documento com erro é marcado como não utilizado', r.status === 200 && r.corpo?.status === 'NAO_UTILIZADO'
     && r.corpo?.eventos?.some(e => e.tipo === 'NAO_UTILIZADO' && e.motivo === motivo.motivo), `${r.status} ${JSON.stringify(r.corpo)?.slice(0, 300)}`);
 confere('fica gravado no banco com o evento', sql(`select d.status || '|' || count(e.id) from documentos d join documento_eventos e on e.documento_id=d.id and e.tipo='NAO_UTILIZADO' where d.id=${cteErro} group by d.status`) === 'NAO_UTILIZADO|1');
 r = await chamar('POST', `/emissor/cte/${cteErro}/reenviar`, { token: admin, corpo: {} });

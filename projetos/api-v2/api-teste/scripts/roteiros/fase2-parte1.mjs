@@ -45,7 +45,7 @@ r = await chamar('GET', '/emissor/emitentes', { token: admin });
 confere('lista o emitente da empresa', r.status === 200 && r.corpo.length === 1 && r.corpo[0].tpAmb === 2);
 const base = { razaoSocial: 'Emitente Teste', tipoPessoa: 'JURIDICA', cnpjCpf: '11222333000181', codigoRegimeTributario: 3, modalPadrao: '01',
     serieCte: 1, serieMdfe: 1, tipoEmissaoPadrao: 1, tipoAmbiente: 2, indicadorNegociavel: false, cidadeId: Number(cidadeFortaleza),
-    logradouro: 'Rua A', bairro: 'Centro' };
+    logradouro: 'Rua A', bairro: 'Centro', inscricaoEstadual: '061234567' };
 r = await chamar('PUT', `/emissor/emitentes/${emitenteId}`, { token: admin, corpo: { ...base, razaoSocial: '', cnpjCpf: '123', tipoAmbiente: 5 } });
 confere('validação devolve 422 com os campos', r.status === 422 && r.corpo?.razaoSocial && r.corpo?.cnpjCpf && r.corpo?.tipoAmbiente, `${r.status} ${JSON.stringify(r.corpo)}`);
 r = await chamar('PUT', `/emissor/emitentes/${emitenteId}`, { token: admin, corpo: { ...base, razaoSocial: 'Nome Alterado', serieCte: 7 } });

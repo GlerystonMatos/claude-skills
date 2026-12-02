@@ -30,7 +30,7 @@ sql(`delete from autorizados_xml where empresa_id in (select id from empresas wh
      delete from motoristas where empresa_id in (select id from empresas where login in ('testedocs','outraemp'));`);
 
 console.log('Participantes');
-const base = { cnpjCpf: '11.222.333/0001-81', nome: '  Cliente Teste  ', papelTomador: 'CONTRIBUINTE_ICMS', ativo: true };
+const base = { cnpjCpf: '11.222.333/0001-81', nome: '  Cliente Teste  ', papelTomador: 'CONTRIBUINTE_ICMS', inscricaoEstadual: '061234567', ativo: true };
 let r = await chamar('POST', '/emissor/participantes', { token: admin, corpo: { ...base, cnpjCpf: '11222333000180', papelTomador: null, email: 'x@' } });
 confere('CNPJ inválido, sem contribuinte e e-mail inválido: 422 com os campos', r.status === 422 && r.corpo?.cnpjCpf && r.corpo?.papelTomador && r.corpo?.email, `${r.status} ${JSON.stringify(r.corpo)}`);
 r = await chamar('POST', '/emissor/participantes', { token: admin, corpo: base });

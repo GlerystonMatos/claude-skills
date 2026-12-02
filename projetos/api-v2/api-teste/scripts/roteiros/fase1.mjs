@@ -166,7 +166,7 @@ confere('reenviar documento de outra empresa é recusado', r.status === 400 && S
 
 console.log('Eventos com emissor fora do ar');
 r = await chamar('POST', `/emissor/cte/${cteOk}/cancelar`, { token: admin, corpo: { justificativa: 'curta', dataEvento: '2026-11-30T10:00:00' } });
-confere('cancelamento com justificativa curta é recusado', r.status === 400 && String(r.corpo).includes('15 caracteres'));
+confere('cancelamento com justificativa curta é recusado', r.status === 400 && String(r.corpo).includes('15 a 255 caracteres'));
 r = await chamar('POST', `/emissor/cte/${cteOk}/cancelar`, { token: admin, corpo: { justificativa: 'Cancelamento de teste automatizado', dataEvento: '2026-11-30T10:00:00' } });
 confere('cancelamento com emissor fora do ar falha', r.status === 400, `${r.status}`);
 confere('CT-e continua AUTORIZADO depois da falha no cancelamento', sql(`select status from documentos where id=${cteOk}`) === 'AUTORIZADO', sql(`select status from documentos where id=${cteOk}`));

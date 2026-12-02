@@ -32,7 +32,7 @@ const tipoRomaneio = sql(`insert into tipos_romaneios (id, descricao, empresa_id
 const fortaleza = Number(sql(`select id from cidades where codigo_municipio='2304400'`));
 const recife = Number(sql(`select id from cidades where codigo_municipio='2611606'`));
 async function participante(cnpj, nome, cidadeId) {
-    const r = await chamar('POST', '/emissor/participantes', { token: admin, corpo: { cnpjCpf: cnpj, nome, papelTomador: 'CONTRIBUINTE_ICMS', ativo: true } });
+    const r = await chamar('POST', '/emissor/participantes', { token: admin, corpo: { cnpjCpf: cnpj, nome, papelTomador: 'CONTRIBUINTE_ICMS', inscricaoEstadual: '061234567', ativo: true } });
     const id = r.corpo?.id ?? Number(sql(`select id from participantes where empresa_id=${empresaId} and cnpj_cpf='${cnpj}'`));
     await chamar('POST', `/emissor/participantes/${id}/enderecos`, { token: admin, corpo: { tipo: 'PRINCIPAL', cidadeId, logradouro: 'Rua A', bairro: 'Centro', numero: '1' } });
     return id;
