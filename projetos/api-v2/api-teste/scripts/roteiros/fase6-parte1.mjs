@@ -164,6 +164,27 @@ const soCancelar = await login('socancelar', 'testedocs', 'testedocs@123');
 r = await chamar('GET', '/emissor/documentos', { token: soCancelar });
 confere('perfil só com cancelar consegue listar os documentos', r.status === 200, `${r.status}`);
 
+const perfilEmitir = sql(`insert into perfils (descricao, empresa_id, created_at, updated_at, role_base)
+    values ('Só emitir CT-e', ${empresaId}, now(), now(), 'ADMIN_USER') returning id`);
+sql(`insert into perfil_permissoes (perfil_id, permissao_id, created_at, updated_at) select ${perfilEmitir}, id, now(), now() from permissoes where nome = 'EMITIR_CTE'`);
+sql(`insert into usuarios (id, login, senha, nome, ativo, admin, administrador_narota, empresa_id, perfil_id, created_at, updated_at)
+     select (select max(id) + 1 from usuarios), 'soemitir', u.senha, 'Só emitir', true, true, false, u.empresa_id, ${perfilEmitir}, now(), now()
+       from usuarios u where u.login='testedocs' and u.empresa_id=${empresaId}`);
+const soEmitir = await login('soemitir', 'testedocs', 'testedocs@123');
+const rotaDaEmpresa = sql(`select id from rotas where empresa_id=${empresaId} order by id limit 1`);
+r = await chamar('GET', `/rotas/${rotaDaEmpresa}`, { token: soEmitir });
+confere('perfil só com emitir CT-e abre a rota para continuar a emissão', r.status === 200, `${r.status}`);
+r = await chamar('GET', '/frota/veiculos/opcoes', { token: soEmitir });
+confere('perfil só com emitir CT-e lista os veículos dos formulários', r.status === 200, `${r.status}`);
+
+console.log('Resumo com erros por tipo');
+r = await chamar('GET', '/emissor/documentos/resumo', { token: admin });
+const errosPorTipo = sql(`select count(*) filter (where tipo='CTE') || '|' || count(*) filter (where tipo='MDFE') from documentos
+    where empresa_id=${empresaId} and (status='ERRO' or (status='PENDENTE' and updated_at < (now() at time zone 'utc') - interval '3 minutes'))`);
+confere('resumo separa os erros de CT-e e de MDF-e e soma no total', r.status === 200
+    && `${r.corpo?.cteComErro}|${r.corpo?.mdfeComErro}` === errosPorTipo && r.corpo?.comErro === r.corpo?.cteComErro + r.corpo?.mdfeComErro,
+    `${r.status} ${JSON.stringify(r.corpo)} banco=${errosPorTipo}`);
+
 emissor.close();
 console.log(`Resultado: ${ok} ok, ${falhas} falha(s)`);
 process.exit(falhas ? 1 : 0);
