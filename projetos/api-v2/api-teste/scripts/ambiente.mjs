@@ -8,7 +8,6 @@ const TOKEN_MESTRE = 'token-mestre-somente-da-api-de-teste';
 const PORTA_PADRAO = 3999;
 const PASTA_SCRIPTS = dirname(fileURLToPath(import.meta.url));
 const PASTA_ROTEIROS = join(PASTA_SCRIPTS, 'roteiros');
-const LOMBOK = '1.18.42';
 
 function sair(mensagem) {
     console.error(mensagem);
@@ -83,7 +82,7 @@ function empacotar(scratchpad) {
     const api = pastaApi();
     const javaHome = jdk21();
     const offline = process.argv.includes('--online') ? [] : ['-o'];
-    const maven = ['-q', ...offline, 'package', '-DskipTests', `-Dnarota.lombok.version=${LOMBOK}`];
+    const maven = ['-q', ...offline, 'package', '-DskipTests'];
     const windows = process.platform === 'win32';
     const [executavel, argumentos] = windows ? ['cmd.exe', ['/d', '/s', '/c', `"${join(api, 'mvnw.cmd')}" ${maven.join(' ')}`]] : [join(api, 'mvnw'), maven];
     const resultado = spawnSync(executavel, argumentos, { cwd: api, env: { ...process.env, JAVA_HOME: javaHome }, stdio: 'inherit', windowsVerbatimArguments: windows });
