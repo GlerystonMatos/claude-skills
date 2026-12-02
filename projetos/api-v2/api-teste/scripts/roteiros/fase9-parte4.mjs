@@ -143,9 +143,13 @@ r = await listar(0, 1000);
 confere('tamanho limitado a 200', r.corpo?.tamanho === 200, texto(r)?.slice(0, 120));
 r = await listar(-3, 0);
 confere('página e tamanho inválidos voltam ao padrão', r.status === 200 && r.corpo?.pagina === 0 && r.corpo?.tamanho === 50, texto(r)?.slice(0, 120));
-r = await chamar('GET', `/rotas?datainicial=10/02/2031&datafinal=10/02/2031&codigocontem=${execucao}`, { token: admin });
+r = await chamar('GET', `/rotas?datainicial=10/02/2031&datafinal=10/02/2031&codigocontem=${execucao}&pagina=0`, { token: admin });
 confere('período vazio responde sem rotas e com totais zerados', r.status === 200 && r.corpo?.total === 0 && r.corpo?.totais?.qtderomaneios === 0,
     texto(r)?.slice(0, 200));
+r = await chamar('GET', `/rotas?datainicial=10/02/2030&datafinal=10/02/2030&codigocontem=${execucao}`, { token: admin });
+const semPagina = (r.corpo?.rotas ?? []).map(x => x.id);
+confere('sem o parâmetro pagina responde como antes, sem paginar e mais novas primeiro',
+    r.status === 200 && r.corpo?.total === undefined && semPagina.join(',') === [p3.id, p2.id, p1.id].join(','), texto(r)?.slice(0, 200));
 
 console.log('Empresas na administração');
 criarUsuario('mestre4', { mestre: true });
