@@ -125,6 +125,7 @@ async function api(scratchpad) {
         '--narota.emissor.url=http://127.0.0.1:3998/', '--narota.emissor.url-documentos=http://127.0.0.1:3998/',
         '--narota.integracoes.rodobank.habilitada=false',
         `--narota.seguranca.token-mestre=${TOKEN_MESTRE}`,
+        '--narota.seguranca.credenciais-chave=chave-das-credenciais-da-api-de-teste', '--narota.emissor.chave-api=chave-do-emissor-da-api-de-teste',
         '--logging.level.net.ttddyy.dsproxy.listener=WARN'];
     const filho = spawn(join(jdk21(), 'bin', 'java'), argumentos, {
         cwd: scratchpad, detached: true, windowsHide: true,

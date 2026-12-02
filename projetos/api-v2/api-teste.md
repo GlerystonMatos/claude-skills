@@ -26,7 +26,11 @@ da pasta acima dela, ou com `API_V2=<pasta>`).
    em ordem alfabética (um depende do anterior) e soma `Resultado: X ok, Y falha(s)`. Cada roteiro fala com a API por `fetch` e com o
    banco pelo `psql` (para preparar cenários e conferir o gravado). Parte nova de funcionalidade → roteiro novo `faseN-parteM.mjs`
    no mesmo formato (`confere(nome, condição, detalhe)` e a linha `Resultado:` no fim), cobrindo também os cenários de erro.
-   - Token mestre da criação de empresas: lido do `NaRotaAuthorizationFilter` do próprio api-v2, nunca copiado para cá.
+   - Token mestre da criação de empresas, chave do emissor e chave das credenciais: valores só de teste que o `ambiente.mjs` passa
+     à API na subida (o api-v2 lê os segredos de variáveis de ambiente); o token mestre chega aos roteiros em `TOKEN_MESTRE`.
+   - Inserir usuários, rotas e vínculos de grupo pelo `psql` com id a partir de 100000 (`greatest(max(id), 100000) + 1`): o
+     Hibernate reserva os ids baixos em blocos e um `max(id) + 1` colide depois com o que a API cria (409 `REGISTRO_DUPLICADO`).
+     `grupos_usuarios` não tem default no id.
    - Certificados A1 de teste (autoassinados, um válido e um vencido) em `roteiros/dados/`.
 4. **Login**: `GET /token` com `Authorization: Basic base64(<usuario>@<empresa>:<senha>)` → `usuario.auth_token`, enviado como
    `Authorization: Token <auth_token>`. Usuário de teste: `testedocs@testedocs` (senha no `fase1.mjs`).

@@ -158,7 +158,7 @@ const perfilCancelar = sql(`insert into perfils (descricao, empresa_id, created_
     values ('Só cancelar', ${empresaId}, now(), now(), 'ADMIN_USER') returning id`);
 sql(`insert into perfil_permissoes (perfil_id, permissao_id, created_at, updated_at) select ${perfilCancelar}, id, now(), now() from permissoes where nome = 'CANCELAR_DOCUMENTO'`);
 sql(`insert into usuarios (id, login, senha, nome, ativo, administrador_narota, empresa_id, perfil_id, created_at, updated_at)
-     select (select max(id) + 1 from usuarios), 'socancelar', u.senha, 'Só cancelar', true, false, u.empresa_id, ${perfilCancelar}, now(), now()
+     select (select greatest(max(id), 100000) + 1 from usuarios), 'socancelar', u.senha, 'Só cancelar', true, false, u.empresa_id, ${perfilCancelar}, now(), now()
        from usuarios u where u.login='testedocs' and u.empresa_id=${empresaId}`);
 const soCancelar = await login('socancelar', 'testedocs', 'testedocs@123');
 r = await chamar('GET', '/emissor/documentos', { token: soCancelar });
@@ -168,7 +168,7 @@ const perfilEmitir = sql(`insert into perfils (descricao, empresa_id, created_at
     values ('Só emitir CT-e', ${empresaId}, now(), now(), 'ADMIN_USER') returning id`);
 sql(`insert into perfil_permissoes (perfil_id, permissao_id, created_at, updated_at) select ${perfilEmitir}, id, now(), now() from permissoes where nome = 'EMITIR_CTE'`);
 sql(`insert into usuarios (id, login, senha, nome, ativo, admin, administrador_narota, empresa_id, perfil_id, created_at, updated_at)
-     select (select max(id) + 1 from usuarios), 'soemitir', u.senha, 'Só emitir', true, true, false, u.empresa_id, ${perfilEmitir}, now(), now()
+     select (select greatest(max(id), 100000) + 1 from usuarios), 'soemitir', u.senha, 'Só emitir', true, true, false, u.empresa_id, ${perfilEmitir}, now(), now()
        from usuarios u where u.login='testedocs' and u.empresa_id=${empresaId}`);
 const soEmitir = await login('soemitir', 'testedocs', 'testedocs@123');
 const rotaDaEmpresa = sql(`select id from rotas where empresa_id=${empresaId} order by id limit 1`);

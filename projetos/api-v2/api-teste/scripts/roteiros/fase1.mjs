@@ -55,7 +55,7 @@ confere('empresas criadas pelo fluxo normal', empresaId > 0 && outraEmpresaId > 
 const admin = await login('testedocs', 'testedocs', 'testedocs@123');
 
 sql(`insert into usuarios (id, login, senha, nome, ativo, administrador_narota, empresa_id, perfil_id, created_at, updated_at)
-     select (select max(id) + 1 from usuarios), 'motorista', u.senha, 'Motorista Teste', true, false, u.empresa_id,
+     select (select greatest(max(id), 100000) + 1 from usuarios), 'motorista', u.senha, 'Motorista Teste', true, false, u.empresa_id,
             (select id from perfils where empresa_id=u.empresa_id and role_base='APP_USER'), (now() at time zone 'utc'), (now() at time zone 'utc')
        from usuarios u where u.login='testedocs' and u.empresa_id=${empresaId}
        and not exists (select 1 from usuarios m where m.login='motorista' and m.empresa_id=${empresaId})`);
