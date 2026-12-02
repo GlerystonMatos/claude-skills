@@ -1,10 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 
 const API = process.env.API || 'http://localhost:3999';
 const PSQL = process.env.PSQL;
-const filtro = readFileSync(`${process.env.API_V2}/src/main/java/br/com/narota/api/config/security/NaRotaAuthorizationFilter.java`, 'utf8');
-const MASTER = filtro.match(/equals\("(Token [^"]+)"\)/)[1];
+const MASTER = `Token ${process.env.TOKEN_MESTRE}`;
 
 const sql = (comando) => execFileSync(PSQL, ['-h', 'localhost', '-U', 'postgres', '-d', 'narota_api_teste_documentos', '-Atc', comando],
     { env: { ...process.env, PGCLIENTENCODING: 'UTF8' }, encoding: 'utf8' }).trim().split(String.fromCharCode(10))[0].trim();

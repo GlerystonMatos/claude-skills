@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BANCO = 'narota_api_teste_documentos';
+const TOKEN_MESTRE = 'token-mestre-somente-da-api-de-teste';
 const PORTA_PADRAO = 3999;
 const PASTA_SCRIPTS = dirname(fileURLToPath(import.meta.url));
 const PASTA_ROTEIROS = join(PASTA_SCRIPTS, 'roteiros');
@@ -123,6 +124,7 @@ async function api(scratchpad) {
         '--org.jobrunr.background-job-server.enabled=false', '--org.jobrunr.dashboard.enabled=false',
         '--narota.emissor.url=http://127.0.0.1:3998/', '--narota.emissor.url-documentos=http://127.0.0.1:3998/',
         '--narota.integracoes.rodobank.habilitada=false',
+        `--narota.seguranca.token-mestre=${TOKEN_MESTRE}`,
         '--logging.level.net.ttddyy.dsproxy.listener=WARN'];
     const filho = spawn(join(jdk21(), 'bin', 'java'), argumentos, {
         cwd: scratchpad, detached: true, windowsHide: true,
@@ -139,7 +141,7 @@ function roteiros() {
     const filtro = opcao('filtro', '');
     const url = opcao('api', `http://localhost:${PORTA_PADRAO}`);
     const arquivos = readdirSync(PASTA_ROTEIROS).filter(n => n.endsWith('.mjs') && n.includes(filtro)).sort();
-    const env = { ...process.env, API: url, PSQL: psql(), API_V2: pastaApi() };
+    const env = { ...process.env, API: url, PSQL: psql(), API_V2: pastaApi(), TOKEN_MESTRE };
     let ok = 0, falhas = 0;
     for (const arquivo of arquivos) {
         console.log(`\n== ${arquivo}`);
