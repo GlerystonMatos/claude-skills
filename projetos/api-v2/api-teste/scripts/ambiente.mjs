@@ -154,12 +154,21 @@ function roteiros() {
         falhas += m ? Number(m[2]) : 1;
     }
     console.log(`\nTotal: ${ok} ok, ${falhas} falha(s) em ${arquivos.length} roteiro(s).`);
+    return falhas;
+}
+
+async function completo(scratchpad) {
+    banco();
+    await api(scratchpad);
+    const falhas = roteiros();
+    if (!process.argv.includes('--manter')) parar(Number(opcao('porta', PORTA_PADRAO)));
     process.exit(falhas ? 1 : 0);
 }
 
 const [comando, argumento] = process.argv.slice(2);
 if (comando === 'banco') banco();
 else if (comando === 'api') await api(resolve(argumento ?? sair('Informe a pasta do scratchpad.')));
-else if (comando === 'roteiros') roteiros();
+else if (comando === 'roteiros') process.exit(roteiros() ? 1 : 0);
+else if (comando === 'completo') await completo(resolve(argumento ?? sair('Informe a pasta do scratchpad.')));
 else if (comando === 'parar') parar(argumento ?? PORTA_PADRAO);
-else sair('Uso: ambiente.mjs banco | api <scratchpad> [--porta 3999] [--sem-build] [--online] | roteiros [--filtro fase4] [--api url] | parar [porta]');
+else sair('Uso: ambiente.mjs banco | api <scratchpad> [--porta 3999] [--sem-build] [--online] | roteiros [--filtro fase4] [--api url] | parar [porta] | completo <scratchpad> [--sem-build] [--filtro fase4] [--manter]');

@@ -26,6 +26,9 @@ da pasta acima dela, ou com `API_V2=<pasta>`).
    em ordem alfabética (um depende do anterior) e soma `Resultado: X ok, Y falha(s)`. Cada roteiro fala com a API por `fetch` e com o
    banco pelo `psql` (para preparar cenários e conferir o gravado). Parte nova de funcionalidade → roteiro novo `faseN-parteM.mjs`
    no mesmo formato (`confere(nome, condição, detalhe)` e a linha `Resultado:` no fim), cobrindo também os cenários de erro.
+   - **Tudo de uma vez**: `node <scripts>/ambiente.mjs completo <scratchpad> [--sem-build] [--filtro fase4] [--manter]` recria o
+     banco, sobe a API, roda os roteiros e para a API no fim (`--manter` a deixa no ar). É o caminho para validar uma parte: os
+     roteiros não são idempotentes, então rodá-los de novo no mesmo banco dá falhas que não são bugs.
    - Token mestre da criação de empresas, chave do emissor e chave das credenciais: valores só de teste que o `ambiente.mjs` passa
      à API na subida (o api-v2 lê os segredos de variáveis de ambiente); o token mestre chega aos roteiros em `TOKEN_MESTRE`.
    - Inserir usuários, rotas e vínculos de grupo pelo `psql` com id a partir de 100000 (`greatest(max(id), 100000) + 1`): o
