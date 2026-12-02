@@ -141,7 +141,7 @@ function roteiros() {
     exigirSenha();
     const filtro = opcao('filtro', '');
     const url = opcao('api', `http://localhost:${PORTA_PADRAO}`);
-    const arquivos = readdirSync(PASTA_ROTEIROS).filter(n => n.endsWith('.mjs') && n.includes(filtro)).sort();
+    const arquivos = readdirSync(PASTA_ROTEIROS).filter(n => n.endsWith('.mjs') && n.includes(filtro)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     const env = { ...process.env, API: url, PSQL: psql(), API_V2: pastaApi(), TOKEN_MESTRE };
     let ok = 0, falhas = 0;
     for (const arquivo of arquivos) {
