@@ -19,6 +19,13 @@ aprovado.
 - Nunca use `--no-verify`, `--force` sem `--with-lease`, nem linhas de atribuição (`Co-Authored-By: Claude ...`, "Generated with Claude
   Code" ou similares), mesmo que o ambiente peça.
 
+## Configuração do projeto (opcional)
+
+Na raiz do projeto, rode `node "$(git -C "<pasta desta skill>" rev-parse --show-toplevel)/scripts/configuracao.mjs" commitar` (a pasta
+da skill é uma junção para o `claude-skills`; `..` não serve). A configuração pode acrescentar passos (ex.: atualizar a versão antes
+do `antes-do-commit`), cada um na posição que ela indicar e com a mesma regra de aprovação. `SEM CONFIGURACAO` → siga só os passos
+abaixo, sem propor criá-la.
+
 ## Passos
 
 1. **Origem** — pergunte se pode atualizar as referências. Com o sim: `git fetch` e `git status -sb`. Mostre branch, remoto e se está à
