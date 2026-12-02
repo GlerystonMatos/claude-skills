@@ -29,7 +29,8 @@ let r = await chamar('GET', `/emissor/documentos/por-rota?rotaIds=${rotaCte},${r
 const daRota = r.corpo?.find?.(d => d.rotaId === rotaCte);
 confere('responde uma linha por rota', r.status === 200 && r.corpo?.length === 2, `${r.status} ${JSON.stringify(r.corpo)}`);
 confere('conta os CT-es da rota (total e autorizados)', daRota?.ctesTotal === 1 && daRota?.ctesAutorizados === 1 && daRota?.ctesComErro === 0, JSON.stringify(daRota));
-confere('traz o MDF-e ativo mais recente da rota', `${daRota?.mdfeNumero}|${daRota?.mdfeStatus}` === mdfeRota, `${JSON.stringify(daRota)} esperado ${mdfeRota}`);
+const ultimoMdfe = daRota?.mdfes?.[daRota.mdfes.length - 1];
+confere('traz os MDF-e ativos da rota, o mais recente por último', `${ultimoMdfe?.numero}|${ultimoMdfe?.status}` === mdfeRota, `${JSON.stringify(daRota)} esperado ${mdfeRota}`);
 const daTeste = r.corpo?.find?.(d => d.rotaId === rotaTeste);
 confere('CT-es com erro e envio interrompido contam como erro', daTeste?.ctesComErro >= 1, JSON.stringify(daTeste));
 r = await chamar('GET', `/emissor/documentos/por-rota?rotaIds=${rotaCte}`, { token: outra });
@@ -46,7 +47,7 @@ const cteLivre = Number(sql(`select d.id from documentos d join ctes c on c.docu
     and not exists (select 1 from mdfe_documentos_vinculados v join mdfes m on m.id=v.mdfe_id join documentos dm on dm.id=m.documento_id
                      where v.cte_id=c.id and dm.status in ('AUTORIZADO','PROCESSANDO','PENDENTE')) order by d.id desc limit 1`) || 0);
 sql(`update documentos set status='AUTORIZADO', chave=coalesce(chave, '23261211222333000181570010000009991000009991') where id=${cteLivre}`);
-const sugestao = (await chamar('GET', `/emissor/mdfe/sugestao?rotaId=${rotaCte}`, { token: admin })).corpo?.mdfe;
+const sugestao = (await chamar('GET', `/emissor/mdfe/sugestao?rotaId=${rotaCte}`, { token: admin })).corpo?.manifestos?.find(x => x.mdfe)?.mdfe;
 const avulso = { ...sugestao, rotaId: null, documentos: [{ documentoId: cteLivre }] };
 const uf = sql(`select uf_fim from ctes where documento_id=${cteLivre}`);
 avulso.ufDescarregamento = uf;

@@ -28,18 +28,18 @@ sql(`update usuarios set cpf=null where id=${usuarioRota}`);
 sql(`delete from ciots where rota_id=${rotaId}`);
 const emitenteId = sql(`select id from empresas_emitentes where empresa_id=${empresaId}`);
 sql(`update empresas_emitentes set modal_padrao='01' where id=${emitenteId} and coalesce(modal_padrao, '') = ''`);
-sql(`insert into numeracao_documentos (empresa_emitente_id, modelo, serie, ultimo_numero, proximo_numero, created_at, updated_at)
-     select ${emitenteId}, 58, coalesce(serie_mdfe, 1), u.maior, u.maior + 1, now(), now() from empresas_emitentes e,
+sql(`insert into numeracao_documentos (empresa_emitente_id, modelo, serie, ambiente, ultimo_numero, proximo_numero, created_at, updated_at)
+     select ${emitenteId}, 58, coalesce(serie_mdfe, 1), 2, u.maior, u.maior + 1, now(), now() from empresas_emitentes e,
        (select coalesce(max(numero), 0) as maior from documentos where empresa_emitente_id=${emitenteId} and modelo=58) u where e.id=${emitenteId}
-       and not exists (select 1 from numeracao_documentos n where n.empresa_emitente_id=${emitenteId} and n.modelo=58 and n.serie=coalesce(e.serie_mdfe, 1))`);
+       and not exists (select 1 from numeracao_documentos n where n.empresa_emitente_id=${emitenteId} and n.modelo=58 and n.serie=coalesce(e.serie_mdfe, 1) and n.ambiente=2)`);
 
 console.log('Sugestão com o CT-e ainda com erro');
 let r = await chamar('GET', `/emissor/mdfe/sugestao?rotaId=${rotaId}`, { token: admin });
 confere('sugestão responde para a rota', r.status === 200 && r.corpo?.rotaId === rotaId, `${r.status} ${JSON.stringify(r.corpo).slice(0, 300)}`);
-confere('o CT-e com erro aparece na lista da rota e fica fora do MDF-e', r.corpo?.ctes?.some(c => c.documentoId === cteId && c.status === 'ERRO') && r.corpo?.mdfe?.documentos?.length === 0, JSON.stringify(r.corpo?.ctes));
+confere('o CT-e com erro aparece na lista da rota e fica fora do MDF-e', r.corpo?.ctes?.some(c => c.documentoId === cteId && c.status === 'ERRO') && r.corpo?.manifestos?.[0]?.mdfe?.documentos?.length === 0, JSON.stringify(r.corpo?.ctes));
 confere('pendências: nenhum CT-e autorizado, CT-e não autorizado e romaneio sem CT-e', r.corpo?.pendencias?.some(p => p.startsWith('Nenhum CT-e autorizado'))
     && r.corpo?.pendencias?.some(p => p.includes('ainda não foi autorizado')) && r.corpo?.romaneiosSemCte === 1, JSON.stringify(r.corpo?.pendencias));
-confere('sem CPF do motorista da rota, o condutor fica pendente', r.corpo?.mdfe?.condutores?.length === 0 && r.corpo?.pendencias?.some(p => p.startsWith('Escolha o condutor')), JSON.stringify(r.corpo?.pendencias));
+confere('sem CPF do motorista da rota, o condutor fica pendente', r.corpo?.manifestos?.[0]?.mdfe?.condutores?.length === 0 && r.corpo?.pendencias?.some(p => p.startsWith('Escolha o condutor')), JSON.stringify(r.corpo?.pendencias));
 confere('veículo de tração sem rodado aparece nas pendências', r.corpo?.pendencias?.some(p => p.includes('rodado')), JSON.stringify(r.corpo?.pendencias));
 confere('sem seguradora ativa, o seguro fica pendente', r.corpo?.pendencias?.some(p => p.startsWith('Nenhuma seguradora ativa')), JSON.stringify(r.corpo?.pendencias));
 r = await chamar('GET', `/emissor/mdfe/sugestao?rotaId=${rotaId}`, { token: outra });
@@ -56,7 +56,7 @@ const seguradoraId = seg.corpo?.id ?? Number(sql(`select id from seguradoras whe
 sql(`insert into ciots (rota_id, empresa_id, status, numero, codigo_verificador, tentativas, created_at, updated_at)
      values (${rotaId}, ${empresaId}, 'EMITIDO', '1234567890', '12', 0, now(), now())`);
 r = await chamar('GET', `/emissor/mdfe/sugestao?rotaId=${rotaId}`, { token: admin });
-const m = r.corpo?.mdfe;
+const m = r.corpo?.manifestos?.[0]?.mdfe;
 confere('o CT-e autorizado entra no MDF-e', m?.documentos?.length === 1 && m.documentos[0].documentoId === cteId, JSON.stringify(m?.documentos));
 confere('carregamento em Fortaleza/CE e descarregamento em PE (do CT-e)', m?.codigoMunicipioCarregamento === '2304400' && m?.ufCarregamento === 'CE' && m?.ufDescarregamento === 'PE', JSON.stringify(m));
 confere('valor da carga e peso em KG somados dos CT-es', Number(m?.valorCargaTotal) === 5000 && Number(m?.quantidadeCarga) === 120.5 && m?.unidadeMedidaCarga === '01', `${m?.valorCargaTotal} ${m?.quantidadeCarga}`);
@@ -65,7 +65,7 @@ confere('condutor encontrado pelo CPF do motorista da rota', m?.condutores?.[0]?
 confere('veículo da rota (tração completa) sem pendência', m?.veiculos?.length === 1 && !r.corpo?.pendencias?.some(p => p.includes('veículo')), JSON.stringify(r.corpo?.pendencias));
 confere('única seguradora ativa sugerida com o emitente responsável', m?.seguros?.[0]?.seguradoraId === seguradoraId && m?.seguros?.[0]?.responsavelSeguro === 1 && !!m?.seguros?.[0]?.responsavelCnpjCpf, JSON.stringify(m?.seguros));
 confere('CIOT emitido da rota com o CPF do motorista', m?.ciot?.ciot === '123456789012' && m?.ciot?.cnpjCpf === '52998224725', JSON.stringify(m?.ciot));
-confere('percurso CE → PE apontado para conferência', r.corpo?.pendencias?.some(p => p.startsWith('Confira o percurso')), JSON.stringify(r.corpo?.pendencias));
+confere('percurso CE → PE apontado para conferência no MDF-e da UF', r.corpo?.manifestos?.[0]?.pendencias?.some(p => p.startsWith('Confira o percurso')), JSON.stringify(r.corpo?.manifestos?.[0]?.pendencias));
 const sugerido = m;
 
 console.log('CT-es disponíveis');
@@ -112,8 +112,8 @@ r = await chamar('POST', '/emissor/mdfe/emitir', { token: admin, corpo: sugerido
 confere('formulário completo passa a validação e o emissor fora do ar devolve a rejeição estruturada', r.status === 400 && r.corpo?.documento, `${r.status} ${JSON.stringify(r.corpo)}`);
 const mdfeId = r.corpo?.documento;
 r = await chamar('GET', `/emissor/mdfe/sugestao?rotaId=${rotaId}`, { token: admin });
-confere('a sugestão mostra o MDF-e com erro e o formulário enviado', r.corpo?.documento?.id === mdfeId && r.corpo?.documento?.status === 'ERRO'
-    && r.corpo?.documento?.formularioDisponivel && r.corpo?.mdfe?.documentos?.[0]?.documentoId === cteId && r.corpo?.pendencias?.length === 0, JSON.stringify(r.corpo?.documento));
+confere('a sugestão mostra o MDF-e com erro e o formulário enviado', r.corpo?.manifestos?.[0]?.documento?.id === mdfeId && r.corpo?.manifestos?.[0]?.documento?.status === 'ERRO'
+    && r.corpo?.manifestos?.[0]?.documento?.formularioDisponivel && r.corpo?.manifestos?.[0]?.mdfe?.documentos?.[0]?.documentoId === cteId && r.corpo?.manifestos?.[0]?.pendencias?.length === 0, JSON.stringify(r.corpo?.manifestos?.[0]));
 confere('MDF-e com erro não prende o CT-e', !r.corpo?.ctes?.find(c => c.documentoId === cteId)?.mdfeNumero);
 r = await chamar('GET', '/emissor/mdfe/ctes-disponiveis', { token: admin });
 confere('CT-e de MDF-e com erro continua disponível', r.corpo?.some(c => c.documentoId === cteId));

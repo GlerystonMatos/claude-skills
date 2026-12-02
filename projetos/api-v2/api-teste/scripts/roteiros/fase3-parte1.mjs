@@ -24,8 +24,8 @@ const empresaId = sql(`select id from empresas where login='testedocs'`);
 const usuarioId = sql(`select id from usuarios where login='testedocs' and empresa_id=${empresaId}`);
 const emitenteId = sql(`select id from empresas_emitentes where empresa_id=${empresaId}`);
 sql(`update empresas_emitentes set codigo_regime_tributario = 1, empresa_emissor_id = coalesce(empresa_emissor_id, gen_random_uuid()) where id=${emitenteId}`);
-sql(`insert into numeracao_documentos (empresa_emitente_id, modelo, serie, ultimo_numero, proximo_numero, created_at, updated_at)
-     select ${emitenteId}, 57, 1, 199, 200, now(), now() where not exists (select 1 from numeracao_documentos where empresa_emitente_id=${emitenteId} and modelo=57 and serie=1)`);
+sql(`insert into numeracao_documentos (empresa_emitente_id, modelo, serie, ambiente, ultimo_numero, proximo_numero, created_at, updated_at)
+     select ${emitenteId}, 57, 1, 2, 199, 200, now(), now() where not exists (select 1 from numeracao_documentos where empresa_emitente_id=${emitenteId} and modelo=57 and serie=1 and ambiente=2)`);
 const tipoRomaneio = sql(`insert into tipos_romaneios (id, descricao, empresa_id, created_at, updated_at)
      values (nextval('tipos_romaneios_id_seq'), 'Entrega', ${empresaId}, now(), now()) returning id`);
 

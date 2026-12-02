@@ -59,9 +59,9 @@ r = await chamar('PUT', `/emissor/emitentes/${emitenteId}`, { token: app, corpo:
 confere('usuário do app não altera o emitente (403)', r.status === 403);
 
 console.log('Numeração');
-sql(`insert into numeracao_documentos (empresa_emitente_id, modelo, serie, ultimo_numero, proximo_numero, created_at, updated_at)
-     select ${emitenteId}, 57, 1, 4, 5, now(), now() where not exists (select 1 from numeracao_documentos where empresa_emitente_id=${emitenteId} and modelo=57 and serie=1)`);
-const numeracaoId = sql(`select id from numeracao_documentos where empresa_emitente_id=${emitenteId} and modelo=57 and serie=1`);
+sql(`insert into numeracao_documentos (empresa_emitente_id, modelo, serie, ambiente, ultimo_numero, proximo_numero, created_at, updated_at)
+     select ${emitenteId}, 57, 1, 2, 4, 5, now(), now() where not exists (select 1 from numeracao_documentos where empresa_emitente_id=${emitenteId} and modelo=57 and serie=1 and ambiente=2)`);
+const numeracaoId = sql(`select id from numeracao_documentos where empresa_emitente_id=${emitenteId} and modelo=57 and serie=1 and ambiente=2`);
 r = await chamar('GET', `/emissor/documentos/numeracao/emitente/${emitenteId}`, { token: admin });
 confere('lista a numeração do emitente', r.status === 200 && r.corpo.some(n => n.id == numeracaoId));
 r = await chamar('PUT', `/emissor/documentos/numeracao/${numeracaoId}`, { token: admin, corpo: { ultimoNumero: 2, proximoNumero: 3 } });
