@@ -13,3 +13,6 @@ Configuração lida pela skill global `criar-pull-request`.
   compilar o projeto alterado no Delphi XE6. Quando mudar integração do `CaEnvioOcorrencia`, cite os JSON gravados em `Envio\` e
   `Retorno\` do `DiretorioArquivos`.
 - **Revisores habituais** no `suporte`: `joel-nogueira-veica` e `atavaresleite`.
+- **Label de abertura**: `Aguardando Revisão`. As demais (`Em Revisão`, `Revisado`, `Precisa de Correção`, `Falta Rebase`,
+  `Unificar Commits`, `Em Homologação`, `Homologado`, `Liberado`...) marcam as etapas seguintes do cartão e não entram na abertura,
+  salvo pedido.

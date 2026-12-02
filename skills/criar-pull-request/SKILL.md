@@ -1,6 +1,6 @@
 ---
 name: criar-pull-request
-description: Cria um pull request no GitHub do branch atual perguntando ponto a ponto — sempre pergunta para qual branch apontar, com opções (o branch de onde o atual saiu, o principal e os da configuração do projeto, cada um com os commits que o PR levaria), se abre pronto para revisão ou como rascunho, quem revisa (colaboradores do repositório, sugerindo quem mais integra no destino) e confirma título e descrição antes de criar com o gh. Usa a configuração do projeto no repositório claude-skills (projetos/<repo>/criar-pull-request.md), quando houver. Use quando o usuário pedir "crie um pull request", "abra um PR", "faça o PR desse branch" ou chamar /criar-pull-request.
+description: Cria um pull request no GitHub do branch atual perguntando ponto a ponto — sempre pergunta para qual branch apontar, com opções (o branch de onde o atual saiu, o principal e os da configuração do projeto, cada um com os commits que o PR levaria), se abre pronto para revisão ou como rascunho, quem revisa (colaboradores do repositório, sugerindo quem mais integra no destino, que também ficam como responsáveis), quais labels usar (listadas do repositório) e confirma título e descrição antes de criar com o gh. Usa a configuração do projeto no repositório claude-skills (projetos/<repo>/criar-pull-request.md), quando houver. Use quando o usuário pedir "crie um pull request", "abra um PR", "faça o PR desse branch" ou chamar /criar-pull-request.
 argument-hint: "[branch de destino]"
 ---
 
@@ -49,7 +49,7 @@ onde o atual saiu, salvo regra da configuração. Até 4 opções; os demais pel
 Pergunte: **pronto para revisão** (recomendado quando o trabalho está terminado) ou **rascunho** (`--draft`, quando ainda falta compilar,
 testar ou ajustar algo).
 
-## 4. Revisores
+## 4. Revisores e responsáveis
 
 1. Liste os colaboradores: `gh api repos/<dono>/<repo>/collaborators --paginate -q '.[].login'` (sem permissão → peça os logins).
 2. Sugira quem mais integra ou revisa no destino:
@@ -57,8 +57,18 @@ testar ou ajustar algo).
    `git log origin/<destino> --merges -40 --format=%an`, mais os revisores habituais da configuração.
 3. Pergunte com várias escolhas: os 3 mais sugeridos e "Sem revisor"; cite os demais logins no texto da pergunta para o "Outro". Nunca
    sugira o próprio autor.
+4. **Responsáveis (assignees)**: sempre os mesmos revisores escolhidos, sem perguntar de novo; diga isso na pergunta dos revisores.
+   "Sem revisor" → sem responsável.
 
-## 5. Título e descrição
+## 5. Labels
+
+1. Liste as labels do repositório: `gh label list -L 100 --json name,description`. Nenhuma → pule este passo.
+2. Recomende a label de abertura da configuração; sem ela, a mais usada na abertura dos PRs recentes do mesmo autor
+   (`gh pr list --author @me --state all -L 20 --json labels`), lembrando que PRs antigos já trazem as labels das etapas seguintes.
+3. Pergunte com várias escolhas: a recomendada primeiro, outras que façam sentido na abertura e "Sem label"; cite no texto da
+   pergunta todas as demais labels, com a descrição, para o "Outro". Use o nome exato da label.
+
+## 6. Título e descrição
 
 - **Título**: o padrão da configuração; sem ela, o assunto do commit quando houver um só, ou o padrão do `git log` do repositório
   (mesmo método da skill `texto-commit`, passo 2), com o chamado tirado do nome do branch ou da conversa.
@@ -69,10 +79,12 @@ testar ou ajustar algo).
     configuração.
 - Mostre título e descrição (prévia) e pergunte: **criar assim** ou **ajustar** (aplique o pedido e mostre de novo).
 
-## 6. Criar e conferir
+## 7. Criar e conferir
 
-1. Repita em uma linha o que foi aprovado (destino ← branch, pronto/rascunho, revisores) e peça o "sim" final.
+1. Repita em uma linha o que foi aprovado (destino ← branch, pronto/rascunho, revisores e responsáveis, labels) e peça o "sim" final.
 2. Grave a descrição num arquivo temporário (scratchpad) e rode
-   `gh pr create --base <destino> --head <branch> --title "<título>" --body-file <arquivo> [--draft] [--reviewer a,b]`.
+   `gh pr create --base <destino> --head <branch> --title "<título>" --body-file <arquivo> [--draft] [--reviewer a,b] [--assignee a,b]
+   [--label "<label>" ...]` (um `--label` por label, entre aspas, porque os nomes podem ter espaço e acento).
    Falhou → mostre a saída, não contorne, e pergunte como seguir.
-3. Mostre o link do PR, o destino, os revisores e se ficou como rascunho.
+3. Confira com `gh pr view <número> --json url,baseRefName,isDraft,reviewRequests,assignees,labels` e mostre o link do PR, o destino,
+   os revisores, os responsáveis, as labels e se ficou como rascunho.
