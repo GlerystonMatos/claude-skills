@@ -13,6 +13,10 @@ Objetivo: o commit que veio de fora entra inteiro, o trabalho local continua int
    Nunca descarte nada.
 2. `git fetch origin` e liste o que vem: `git log --oneline HEAD..origin/<branch>` e, para cada commit, `git show --stat <sha>`.
 3. Se o usuário passou um roteiro de validação (lista de itens do commit), guarde-o: ele vira a tabela do passo 4.
+4. **Configuração do projeto** (opcional): rode
+   `node "$(git -C "<pasta desta skill>" rev-parse --show-toplevel)/scripts/configuracao.mjs" validar-rebase` (a pasta da skill é
+   uma junção para o `claude-skills`; `..` não serve). Ela pode dizer como resolver conflitos em arquivos gerados ou de controle do
+   projeto; nesse caso prevalece sobre a regra geral do passo 2. `SEM CONFIGURACAO` → siga só esta skill.
 
 ## 2. Rebase e conflitos
 1. `git pull --rebase origin <branch>` (ou `git rebase origin/<branch>`). Leia a saída inteira: o resumo pode cortar conflitos; confira
