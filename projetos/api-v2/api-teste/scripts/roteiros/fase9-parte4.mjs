@@ -110,7 +110,7 @@ const gestor = await login('gestor4', 'testedocs@123');
 r = await chamar('GET', `/dashboard/resumo?${periodo}`, { token: gestor });
 confere('perfil com VISUALIZAR_DASHBOARD vê os indicadores', r.status === 200, `${r.status} ${texto(r)?.slice(0, 200)}`);
 confere('migração deu a permissão aos perfis de administrador', sql(`select count(*) from perfils p where p.role_base='ADMIN_USER'
-    and created_at < (select installed_on from flyway_schema_history where version='0001.0075')
+    and created_at < (select installed_on from flyway_schema_history where version='0001.0078')
     and not exists (select 1 from perfil_permissoes pp join permissoes pe on pe.id=pp.permissao_id
                      where pp.perfil_id=p.id and pe.nome='VISUALIZAR_DASHBOARD')`) === '0');
 

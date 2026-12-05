@@ -76,7 +76,7 @@ r = await chamar('PUT', `/perfis/${perfil}`, { token: admin, corpo: { perfil: { 
 confere('edita o perfil', r.status === 200, `${r.status} ${texto(r)?.slice(0, 200)}`);
 confere('edição sem role_base mantém o tipo de acesso', sql(`select role_base from perfils where id=${perfil}`) === 'ADMIN_USER',
     sql(`select coalesce(role_base, 'nulo') from perfils where id=${perfil}`));
-confere('perfis anteriores receberam VISUALIZAR_DASHBOARD', sql(`select count(*) from perfils p where p.created_at < (select installed_on from flyway_schema_history where script like '%0077%')
+confere('perfis anteriores receberam VISUALIZAR_DASHBOARD', sql(`select count(*) from perfils p where p.created_at < (select installed_on from flyway_schema_history where script like '%0080%')
     and not exists (select 1 from perfil_permissoes pp join permissoes pe on pe.id = pp.permissao_id
                     where pp.perfil_id = p.id and pe.nome = 'VISUALIZAR_DASHBOARD')`) === '0');
 

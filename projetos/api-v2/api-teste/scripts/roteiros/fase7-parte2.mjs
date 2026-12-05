@@ -135,7 +135,7 @@ confere('empresa com id de outra cria uma nova e não sobrescreve', r.status ===
 console.log('Rodobank e cidades');
 sql(`update empresas set ciot_habilitado = true where id=${empresaId}`);
 r = await chamar('PUT', '/configuracaos/rodobank', { token: admin, corpo: { ambiente: 'HOMOLOGACAO', habilitada: true } });
-confere('sem credenciais próprias não habilita (não herda as globais)', r.status === 422 && texto(r).includes('token e autenticação'), `${r.status} ${texto(r)?.slice(0, 160)}`);
+confere('sem credenciais próprias não habilita (não herda as globais)', r.status === 422 && texto(r).includes('usuário e senha'), `${r.status} ${texto(r)?.slice(0, 160)}`);
 r = await chamar('PUT', '/configuracaos/rodobank', { token: admin, corpo: { ambiente: 'HOMOLOGACAO', habilitada: true, token: 'token-proprio', auth: 'auth-propria' } });
 confere('com credenciais próprias salva', r.status === 200 && r.corpo?.token_configurado === true, `${r.status} ${texto(r)?.slice(0, 160)}`);
 r = await chamar('PUT', '/configuracaos/rodobank', { token: admin, corpo: { ambiente: 'CUSTOMIZADO', base_url: 'https://captura.exemplo.com/api', habilitada: true } });
