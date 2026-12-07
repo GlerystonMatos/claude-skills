@@ -180,7 +180,7 @@ if (cteComErro) {
 }
 
 r = await chamar('DELETE', caminho, { token: admin });
-confere('volta ao normal', r.status === 200 && r.corpo?.contingenciaInicio === null && r.corpo?.contingenciaSvc === null, `${r.status} ${texto(r)?.slice(0, 300)}`);
+confere('volta ao normal', r.status === 200 && r.corpo?.emitente?.contingenciaInicio === null && r.corpo?.emitente?.contingenciaSvc === null, `${r.status} ${texto(r)?.slice(0, 300)}`);
 if (cteComErro) {
     const formulario = (await chamar('GET', `/emissor/cte/${cteComErro}/edicao`, { token: admin })).corpo;
     r = await chamar('POST', `/emissor/cte/${cteComErro}/reenviar`, { token: admin, corpo: { ...formulario, romaneioId: null } });
