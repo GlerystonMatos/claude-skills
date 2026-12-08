@@ -74,14 +74,14 @@ function preparar(scratch, pastaDados, modelo, perfil) {
     console.log(`${login} criado na cópia${perfil === undefined ? '' : ` com o perfil ${perfil}`}; credencial em ${credencial} (não exibir)`);
 }
 
-async function sessao(scratch, saida, url, perfil) {
+async function sessao(scratch, saida, url, perfil, sufixo) {
     const arquivo = arquivoCredencial(scratch, perfil);
     if (!existsSync(arquivo)) sair(`${arquivo} não existe: rode antes o preparar${perfil === undefined ? '' : ` com --perfil ${perfil}`}.`);
     const credencial = JSON.parse(readFileSync(arquivo, 'utf8'));
     const resposta = await fetch(`${url}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(credencial),
+        body: JSON.stringify(sufixo ? { ...credencial, login: `${credencial.login}@${sufixo}` } : credencial),
     });
     if (!resposta.ok) sair(`Login falhou: HTTP ${resposta.status}`);
     const corpo = await resposta.json();
@@ -99,8 +99,8 @@ const [comando, scratch, ...resto] = process.argv.slice(2);
 if (comando === 'preparar' && scratch && opcao(resto, 'dados') && opcao(resto, 'modelo')) {
     preparar(scratch, opcao(resto, 'dados'), opcao(resto, 'modelo'), opcao(resto, 'perfil'));
 } else if (comando === 'sessao' && scratch && resto[0] && opcao(resto, 'url')) {
-    await sessao(scratch, resto[0], opcao(resto, 'url'), opcao(resto, 'perfil'));
+    await sessao(scratch, resto[0], opcao(resto, 'url'), opcao(resto, 'perfil'), opcao(resto, 'sufixo'));
 } else {
     sair('Uso: node usuario-teste.mjs preparar <scratchpad> --dados <pasta com AppUsuarios.json> --modelo argos|iris [--perfil <id do perfil>]\n'
-        + '     node usuario-teste.mjs sessao <scratchpad> <arquivo-saida> --url <url da API> [--perfil <id do perfil>]');
+        + '     node usuario-teste.mjs sessao <scratchpad> <arquivo-saida> --url <url da API> [--perfil <id do perfil>] [--sufixo <sufixo da empresa>]');
 }

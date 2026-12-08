@@ -7,6 +7,10 @@ Base: argos
 - **Dados**: `dados/` da raiz → `<scratchpad>/api/dados/` (fica ao lado do exe). `<dados>` = `<scratchpad>/api/dados`,
   `<modelo>` = `argos`. O bootstrap, sem `AppUsuarios.json`, não lista usuários nem carrega Cronômetro e parte das Configurações —
   use só se o usuário pedir.
+- **Multiempresa**: depois da migração `0047-empresa-padrao`, os documentos da empresa ficam em `dados/empresas/padrao/`. Se a cópia já
+  tem `empresas/padrao/AppUsuarios.json`, use `<dados>` = `<scratchpad>/api/dados/empresas/padrao`; senão (cópia ainda no espaço
+  antigo), a raiz da cópia, e a API migra ao subir. O login é `usuario@sufixo`: no `sessao`, passe `--sufixo padrao`; no curl,
+  `teste-validacao@padrao`.
 - **Nunca** usar o Firestore de produção.
 - **Variáveis próprias**: `ARMAZENAMENTO__PROJETO_FIRESTORE` **vazia** (arquivos JSON) — ou `FIRESTORE_EMULATOR_HOST` para o emulador;
   `NO_PROXY=.atlassian.net` se o Jira real for necessário (Google/Gemini continuam bloqueados).
