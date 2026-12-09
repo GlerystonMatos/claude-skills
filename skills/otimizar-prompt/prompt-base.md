@@ -12,7 +12,8 @@ seguindo boas práticas, clean code e arquitetura limpa, mas dando prioridade ao
 - **Etapas e perguntas**: faça as alterações em etapas. Pergunte só o que bloqueia uma decisão que é minha, uma pergunta por vez, com
   a opção recomendada primeiro; o que tem padrão óbvio, decida e informe.
 - **Formatação**: obedeça ao `.editorconfig` e aos demais arquivos de padrão ao criar ou editar arquivos.
-- **Pronto** = build, testes e lint do projeto limpos, sem avisos novos.
+- **Pronto** = build, testes e lint do projeto limpos, sem avisos novos; se o pedido for só proposta, o pronto é a proposta
+  medida, sem alterar código.
 - **Documentação**: depois de validar, atualize READMEs, `CLAUDE.md` e outros documentos de processo só com o essencial, sucinto e
   prático, sem estourar o tamanho de cada arquivo (no `CLAUDE.md`, detalhe vai para o documento indicado, não para o índice).
 - Palavras-chave: **economia de recursos** e **performance** (do código e da execução).
