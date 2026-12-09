@@ -1,6 +1,6 @@
 # Antes do commit — api-v2 (NaRota)
 
-Itens específicos lidos pela skill global `antes-do-commit`. Java 21/Spring Boot 3.4 com Flyway; não segue o padrão do Argos.
+Itens específicos lidos pela skill global `antes-do-commit`. Java 17/Spring Boot 3.4 com Flyway; não segue o padrão do Argos.
 
 **Relacionados**: `../painel-narota` (painel), `../narota-emissor` (emissor .NET de CT-e/MDF-e) e `../emissor-lazarus` (ACBr).
 **Espelho de tipos**: DTOs e forms de `controller/dto`, `controller/form` e `service/dto/emissor` × interfaces de
