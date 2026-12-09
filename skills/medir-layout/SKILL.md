@@ -33,7 +33,8 @@ adicionais o texto que o usuário escreveu junto da chamada.
 
 ## 2. Carregar o medidor
 
-Leia `scripts/medir-layout.js` desta skill e execute o conteúdo inteiro na página (execução de JavaScript da ferramenta de navegador) (uma vez por carregamento da página; um
+Se a configuração do projeto indicar um medidor próprio (na pasta `scripts` do projeto), use-o e siga as funções que ela descreve;
+senão, leia `scripts/medir-layout.js` desta skill e execute o conteúdo inteiro na página (execução de JavaScript da ferramenta de navegador) (uma vez por carregamento da página; um
 `location.reload()` apaga). Ele cria `window.medirLayout` com:
 
 | Função | O que faz |
