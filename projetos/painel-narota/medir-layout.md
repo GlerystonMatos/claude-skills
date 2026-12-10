@@ -25,6 +25,34 @@ Configuração lida pela skill global `medir-layout`. O painel usa PrimeNG, não
 - **Modais que dependem de dados**: abra pelos métodos da própria tela com um registro real (ex.: `abrirDetalhe`,
   `abrirCartaCorrecao`, `abrirCancelamento` em Documentos; `exibirRomaneio` na lista de rotas; `visualizarEmpresa`,
   `editarEmpresa`, `gerenciarUsuarios` na Administração). Sem dados locais, simule no componente sem gravar nada.
-- **Exceções de propósito**: textos de opção (caixas de marcação e alternâncias) com 16 px; tabelas de Configurações > Numeração e
-  dos passos Conhecimentos e Manifesto crescem com as linhas; áreas que rolam por dentro listadas em `docs/padroes-de-tela.md`.
+- **Exceções de propósito**: textos de opção (caixas de marcação e alternâncias) com 16 px; tabela de Configurações > Numeração
+  cresce com as linhas; áreas que rolam por dentro listadas em `docs/padroes-de-tela.md`.
 - **Tabelas**: nenhuma pode rolar na horizontal no desktop; a vertical rola os registros dentro do quadro.
+
+## Sem API ou sem login: medição pelo Karma
+
+Quando a API ou o painel do usuário não estão no ar, ou a tela precisa de dados que o banco local não tem, meça o componente
+num Chrome sem janela com os serviços simulados, sem login e sem tocar dados.
+
+1. Copie `scripts/modelo-medida.tmp.spec.ts` desta configuração para a pasta do componente, com nome terminado em `.tmp.spec.ts`.
+   Ajuste os caminhos relativos, ponha o módulo da tela em `imports` e o componente em `createComponent`, e simule cada serviço
+   com `{ provide: XService, useValue: { metodo: () => of(dados) } }` (`of` de `rxjs`) (os dados falsos ficam no próprio spec, um `it` por caso:
+   poucos e muitos registros, erro, situação emitida...). Para permissões, `localStorage.setItem('tokennrt', jwtFalso({ roles:
+   ['ADMIN_USER'] }))` de `src/app/testes/jwt-falso.ts`; para abrir um passo do assistente, `queryParamMap` com `passo`.
+2. Da raiz do painel: `node <esta pasta>/scripts/medir-karma.js <caminho do .tmp.spec.ts>`. Sem outros argumentos mede nos três
+   tamanhos de referência; para outros, passe o tamanho da janela do Chrome (`largura,altura`). A conversão medida:
+
+   | Janela (`--window-size`) | Área da página |
+   |---|---|
+   | 1311,760 | 1280×609 |
+   | 1397,919 | 1366×768 |
+   | 1951,1111 | 1920×960 |
+
+3. Leia as linhas `MEDIDA` (`pagina+Nv/Nh` = quanto a página rola; `rolaV[...]`/`rolaH[...]` = áreas que rolam por dentro) e
+   `ALT` (topo e altura dos seletores pedidos, para achar quem sobra ou se sobrepõe). Página com `+0v/0h` e só a tabela em
+   `rolaV` = dentro do padrão.
+4. Apague o `.tmp.spec.ts` ao terminar (guarde no scratchpad se for medir de novo); ele nunca entra no commit.
+
+O executor usa `scripts/karma-medida.cjs` (PrimeFlex e PrimeIcons carregados, locale pt-BR registrado pelo spec, PrimeNG com o
+preset Lara e a camada `primeng`, como em `app.module.ts`). Sem o PrimeFlex as medidas saem erradas.
+
