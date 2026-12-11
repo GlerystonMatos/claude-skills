@@ -51,6 +51,7 @@ const sugestao = (await chamar('GET', `/emissor/mdfe/sugestao?rotaId=${rotaCte}`
 const avulso = { ...sugestao, rotaId: null, documentos: [{ documentoId: cteLivre }] };
 const uf = sql(`select uf_fim from ctes where documento_id=${cteLivre}`);
 avulso.ufDescarregamento = uf;
+avulso.produtoPredominante = { ...avulso.produtoPredominante, ncm: avulso.produtoPredominante?.ncm || '33049910' };
 r = await chamar('POST', '/emissor/mdfe/emitir', { token: admin, corpo: avulso });
 confere('MDF-e sem rota passa a validação e chega ao emissor', r.status === 400 && r.corpo?.documento, `${r.status} ${JSON.stringify(r.corpo)}`);
 const avulsoId = r.corpo?.documento;

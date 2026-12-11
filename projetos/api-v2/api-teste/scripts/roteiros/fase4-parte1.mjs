@@ -66,7 +66,7 @@ confere('veículo da rota (tração completa) sem pendência', m?.veiculos?.leng
 confere('única seguradora ativa sugerida com o emitente responsável', m?.seguros?.[0]?.seguradoraId === seguradoraId && m?.seguros?.[0]?.responsavelSeguro === 1 && !!m?.seguros?.[0]?.responsavelCnpjCpf, JSON.stringify(m?.seguros));
 confere('CIOT emitido da rota com o CPF do motorista', m?.ciot?.ciot === '123456789012' && m?.ciot?.cnpjCpf === '52998224725', JSON.stringify(m?.ciot));
 confere('percurso CE → PE apontado para conferência no MDF-e da UF', r.corpo?.manifestos?.[0]?.pendencias?.some(p => p.startsWith('Confira o percurso')), JSON.stringify(r.corpo?.manifestos?.[0]?.pendencias));
-const sugerido = m;
+const sugerido = { ...m, produtoPredominante: { ...m?.produtoPredominante, ncm: '33049910' } };
 
 console.log('CT-es disponíveis');
 r = await chamar('GET', '/emissor/mdfe/ctes-disponiveis', { token: admin });

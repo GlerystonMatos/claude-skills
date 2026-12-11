@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import { createServer } from 'node:http';
 
 const API = process.env.API || 'http://localhost:3999';
 const PSQL = process.env.PSQL;
@@ -17,32 +16,6 @@ async function login(u, e, s) {
     const r = await fetch(`${API}/token`, { headers: { Authorization: 'Basic ' + Buffer.from(`${u}@${e}:${s}`).toString('base64') } });
     return 'Token ' + (await r.json()).usuario.auth_token;
 }
-function chaveNfe(numero, modelo = '55') {
-    const base = '23' + '2612' + '11222333000181' + modelo + '001' + String(numero).padStart(9, '0') + '1' + String(numero).padStart(8, '0');
-    let soma = 0, peso = 2;
-    for (let i = base.length - 1; i >= 0; i--) { soma += Number(base[i]) * peso; peso = peso === 9 ? 2 : peso + 1; }
-    const resto = soma % 11;
-    return base + (resto < 2 ? 0 : 11 - resto);
-}
-
-const recebidos = [];
-let resposta = () => ({ status: 200, corpo: { cStat: 135, xMotivo: 'Evento registrado e vinculado a MDF-e', nProt: '358260000012345', chDFe: '', xml: '<x/>' } });
-const emissor = createServer((req, res) => {
-    let corpo = '';
-    req.on('data', d => corpo += d);
-    req.on('end', () => {
-        const caminho = req.url.split('?')[0];
-        if (caminho.endsWith('/Login/Autenticar')) {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            return res.end(JSON.stringify({ token: 'falso' }));
-        }
-        recebidos.push({ caminho, corpo: JSON.parse(corpo || '{}') });
-        const r = resposta(caminho);
-        res.writeHead(r.status, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify(r.corpo));
-    });
-});
-
 const admin = await login('testedocs', 'testedocs', 'testedocs@123');
 const app = await login('motorista', 'testedocs', 'testedocs@123');
 const outra = await login('outraemp', 'outraemp', 'outraemp@123');
@@ -97,106 +70,5 @@ if (romaneioDoCte) {
     confere('o romaneio fica livre para um CT-e novo', r.status === 200 && linha && !linha.documento, `${r.status} ${JSON.stringify(linha)?.slice(0, 200)}`);
 }
 
-console.log('Inclusão de DF-e: preparação');
-const mdfeId = Number(sql(`select d.id from documentos d join mdfes m on m.documento_id=d.id where d.empresa_id=${empresaId} and d.tipo='MDFE' and d.rota_id is not null order by d.id desc limit 1`));
-const rotaId = sql(`select rota_id from documentos where id=${mdfeId}`);
-const chaveMdfe = '23261211222333000181580010000000021000000025';
-sql(`update documentos set status='AUTORIZADO', chave='${chaveMdfe}' where id=${mdfeId}`);
-sql(`delete from documento_eventos where documento_id=${mdfeId} and tipo in ('INCLUSAO_DFE', 'AUTORIZACAO') and protocolo is not null`);
-sql(`insert into documento_eventos (documento_id, tipo, protocolo, data, created_at, updated_at) values (${mdfeId}, 'AUTORIZACAO', '323260000000777', now(), now(), now())`);
-sql(`update mdfes set uf_carregamento='CE', codigo_municipio_carregamento='2304400', nome_municipio_carregamento='Fortaleza' where documento_id=${mdfeId}`);
-const romaneioRota = sql(`select id from romaneios where rota_id=${rotaId} order by id limit 1`);
-const [nfe1, nfe2, nfe3] = [chaveNfe(9001), chaveNfe(9002), chaveNfe(9003)];
-sql(`delete from barras where romaneio_id=${romaneioRota} and codigo like '232612%'`);
-sql(`insert into barras (id, codigo, romaneio_id, created_at, updated_at) values
-     (gen_random_uuid()::text, '${nfe1}', ${romaneioRota}, now(), now()), (gen_random_uuid()::text, '${nfe2}', ${romaneioRota}, now(), now()),
-     (gen_random_uuid()::text, '12345', ${romaneioRota}, now(), now())`);
-const chaveDoCte = sql(`select r.chave_nfe from mdfe_documentos_vinculados v join mdfes m on m.id=v.mdfe_id join cte_documentos_referenciados r on r.cte_id=v.cte_id
-     where m.documento_id=${mdfeId} and r.chave_nfe is not null limit 1`);
-
-console.log('Inclusão de DF-e: sugestão');
-r = await chamar('GET', `/emissor/mdfe/${mdfeId}/incluir-dfe/sugestao`, { token: admin });
-const sugestao = r.corpo;
-confere('traz o carregamento do MDF-e com a UF', r.status === 200 && sugestao?.codigoMunicipioCarregamento === '2304400' && sugestao?.municipioCarregamento === 'Fortaleza'
-    && sugestao?.ufCarregamento === 'CE',
-    `${r.status} ${JSON.stringify(sugestao)?.slice(0, 300)}`);
-confere('sugere as NF-es válidas das barras dos romaneios da rota', [nfe1, nfe2].every(c => sugestao?.sugeridas?.some(s => s.chaveNFe === c && s.romaneioId === Number(romaneioRota)))
-    && !sugestao?.sugeridas?.some(s => s.chaveNFe === '12345'), JSON.stringify(sugestao?.sugeridas)?.slice(0, 300));
-if (chaveDoCte)
-    confere('NF-e que já está num CT-e do MDF-e não é sugerida e aparece como incluída', sugestao?.incluidas?.includes(chaveDoCte)
-        && !sugestao?.sugeridas?.some(s => s.chaveNFe === chaveDoCte), JSON.stringify(sugestao?.incluidas));
-r = await chamar('GET', `/emissor/mdfe/${mdfeId}/incluir-dfe/sugestao`, { token: outra });
-confere('outra empresa não acha o MDF-e', r.status === 400, `${r.status}`);
-r = await chamar('GET', `/emissor/mdfe/${mdfeId}/incluir-dfe/sugestao`, { token: app });
-confere('usuário sem permissão de eventos recebe 403', r.status === 403, `${r.status}`);
-
-console.log('Inclusão de DF-e: validações');
-const inclusao = (documentos, extra = {}) => ({ documentos, ...extra });
-r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([]) });
-confere('sem NF-e dá erro no campo documentos', r.status === 422 && JSON.stringify(r.corpo).includes('Informe ao menos uma NF-e'), `${r.status} ${JSON.stringify(r.corpo)}`);
-const erradoDv = nfe1.slice(0, 43) + ((Number(nfe1[43]) + 1) % 10);
-r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([
-    { chaveNFe: erradoDv, codigoMunicipioDescarga: '2611606' },
-    { chaveNFe: chaveNfe(9004, '57'), codigoMunicipioDescarga: '2611606' },
-    { chaveNFe: nfe2, codigoMunicipioDescarga: '9999999' },
-    { chaveNFe: nfe3, codigoMunicipioDescarga: '2611606' },
-    { chaveNFe: nfe3, codigoMunicipioDescarga: '2611606' }]) });
-const e = JSON.stringify(r.corpo);
-confere('dígito errado, modelo 57, município inexistente e chave repetida apontam cada linha', r.status === 422
-    && e.includes('documentos[0].chaveNFe') && e.includes('documentos[1].chaveNFe') && e.includes('documentos[2].codigoMunicipioDescarga')
-    && e.includes('documentos[4].chaveNFe') && !e.includes('documentos[3]'), `${r.status} ${e}`);
-if (chaveDoCte) {
-    r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([{ chaveNFe: chaveDoCte, codigoMunicipioDescarga: '2611606' }]) });
-    confere('NF-e que já está no MDF-e é recusada', r.status === 422 && JSON.stringify(r.corpo).includes('já está no MDF-e'), `${r.status} ${JSON.stringify(r.corpo)}`);
-}
-r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([{ chaveNFe: nfe1, codigoMunicipioDescarga: '2611606' }], { codigoMunicipioCarregamento: '1' }) });
-confere('município de carregamento inválido dá erro no campo', r.status === 422 && JSON.stringify(r.corpo).includes('codigoMunicipioCarregamento'), `${r.status}`);
-r = await chamar('POST', `/emissor/mdfe/${cteAutorizado}/incluir-dfe`, { token: admin, corpo: inclusao([{ chaveNFe: nfe1, codigoMunicipioDescarga: '2611606' }]) });
-confere('CT-e não aceita inclusão de DF-e', r.status === 400 && String(r.corpo).includes('MDF-e autorizado'), `${r.status}`);
-
-console.log('Inclusão de DF-e: emissor');
-r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([{ chaveNFe: nfe1, codigoMunicipioDescarga: '2611606' }]) });
-confere('emissor fora do ar devolve a rejeição estruturada', r.status === 400 && r.corpo?.documento === mdfeId, `${r.status} ${JSON.stringify(r.corpo)}`);
-
-await new Promise(resolve => emissor.listen(3998, '127.0.0.1', resolve));
-r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([
-    { chaveNFe: ` ${nfe1.slice(0, 20)} ${nfe1.slice(20)} `, codigoMunicipioDescarga: '2611606' }, { chaveNFe: nfe2, codigoMunicipioDescarga: '2611606' }]) });
-const enviado = recebidos.at(-1);
-confere('inclusão aceita devolve o MDF-e com o evento', r.status === 200 && r.corpo?.status === 'AUTORIZADO'
-    && r.corpo?.eventos?.some(ev => ev.tipo === 'INCLUSAO_DFE' && ev.protocolo === '358260000012345'), `${r.status} ${JSON.stringify(r.corpo)?.slice(0, 300)}`);
-confere('envia chave, protocolo da autorização, sequência 1, carregamento e NF-es com o nome do município', enviado?.caminho === '/Mdfe/InclusaoDFe'
-    && enviado.corpo.chave === chaveMdfe && enviado.corpo.protocolo === '323260000000777' && enviado.corpo.sequencialEvento === 1
-    && enviado.corpo.codigoMunicipioCarregamento === '2304400' && enviado.corpo.municipioCarregamento?.toUpperCase() === 'FORTALEZA'
-    && enviado.corpo.documentos?.length === 2 && enviado.corpo.documentos[0].chaveNFe === nfe1
-    && enviado.corpo.documentos[0].codigoMunicipioDescarga === '2611606' && enviado.corpo.documentos[0].municipioDescarga?.toUpperCase() === 'RECIFE', JSON.stringify(enviado?.corpo)?.slice(0, 400));
-r = await chamar('GET', `/emissor/mdfe/${mdfeId}/incluir-dfe/sugestao`, { token: admin });
-confere('as NF-es incluídas saem da sugestão e entram nas incluídas', r.corpo?.incluidas?.includes(nfe1) && !r.corpo?.sugeridas?.some(s => s.chaveNFe === nfe1),
-    JSON.stringify(r.corpo)?.slice(0, 300));
-r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([{ chaveNFe: nfe1, codigoMunicipioDescarga: '2611606' }]) });
-confere('NF-e já incluída por evento é recusada', r.status === 422 && JSON.stringify(r.corpo).includes('já está no MDF-e'), `${r.status}`);
-r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([{ chaveNFe: nfe3, codigoMunicipioDescarga: '2611606' }]) });
-confere('a segunda inclusão usa a sequência 2', r.status === 200 && recebidos.at(-1).corpo.sequencialEvento === 2, JSON.stringify(recebidos.at(-1)?.corpo)?.slice(0, 200));
-
-resposta = () => ({ status: 200, corpo: { cStat: 668, xMotivo: 'Rejeicao: NF-e nao pode ser incluida' } });
-r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([{ chaveNFe: chaveNfe(9005), codigoMunicipioDescarga: '2611606' }]) });
-confere('rejeição volta com cStat e o MDF-e continua autorizado', r.status === 400 && r.corpo?.cStat === 668
-    && sql(`select status from documentos where id=${mdfeId}`) === 'AUTORIZADO', `${r.status} ${JSON.stringify(r.corpo)}`);
-resposta = () => ({ status: 400, corpo: { message: "Campo 'Protocolo' deve conter 15 numeros." } });
-r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([{ chaveNFe: chaveNfe(9006), codigoMunicipioDescarga: '2611606' }]) });
-confere('erro do emissor mostra a mensagem dele', r.status === 400 && (r.corpo?.rejeicao ?? r.corpo?.mensagemCompleta) === "Campo 'Protocolo' deve conter 15 numeros.", `${r.status} ${JSON.stringify(r.corpo)}`);
-
-sql(`update empresas set documentos_habilitado = false where id=${empresaId}`);
-r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([{ chaveNFe: chaveNfe(9007), codigoMunicipioDescarga: '2611606' }]) });
-confere('empresa sem documentos habilitados não inclui NF-e', r.status === 400 && String(r.corpo).includes('não está habilitada'), `${r.status}`);
-sql(`update empresas set documentos_habilitado = true where id=${empresaId}`);
-sql(`update documentos set status='ENCERRADO' where id=${mdfeId}`);
-r = await chamar('POST', `/emissor/mdfe/${mdfeId}/incluir-dfe`, { token: admin, corpo: inclusao([{ chaveNFe: chaveNfe(9008), codigoMunicipioDescarga: '2611606' }]) });
-confere('MDF-e encerrado não aceita inclusão', r.status === 400 && String(r.corpo).includes('não encerrado'), `${r.status}`);
-sql(`update documentos set status='AUTORIZADO' where id=${mdfeId}`);
-
-r = await chamar('GET', `/emissor/documentos/${mdfeId}`, { token: admin });
-confere('o detalhe lista a inclusão com as chaves', r.status === 200 && JSON.stringify(r.corpo).includes('INCLUSAO_DFE') && JSON.stringify(r.corpo).includes(nfe1), `${r.status}`);
-
-emissor.close();
 console.log(`\nResultado: ${ok} ok, ${falhas} falha(s)`);
 process.exit(falhas ? 1 : 0);

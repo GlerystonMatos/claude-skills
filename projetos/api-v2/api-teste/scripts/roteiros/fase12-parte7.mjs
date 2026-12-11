@@ -88,7 +88,7 @@ console.log('Emissão dos dois MDF-es');
 const emitidos = [];
 for (const m of manifestos) {
     const corpo = { ...m.mdfe, valorCargaTotal: m.mdfe.valorCargaTotal || 1000, quantidadeCarga: m.mdfe.quantidadeCarga || 100, unidadeMedidaCarga: m.mdfe.unidadeMedidaCarga || '01',
-        produtoPredominante: { tipoCarga: '05', ...m.mdfe.produtoPredominante, descricao: m.mdfe.produtoPredominante?.descricao || 'Cosméticos' } };
+        produtoPredominante: { tipoCarga: '05', ...m.mdfe.produtoPredominante, descricao: m.mdfe.produtoPredominante?.descricao || 'Cosméticos', ncm: m.mdfe.produtoPredominante?.ncm || '33049910' } };
     r = await chamar('POST', '/emissor/mdfe/emitir', { token: admin, corpo });
     confere(`MDF-e para ${m.ufDescarregamento} passa a validação e chega ao emissor`, r.status === 400 && r.corpo?.documento, `${r.status} ${texto(r)?.slice(0, 300)}`);
     emitidos.push(r.corpo?.documento);
