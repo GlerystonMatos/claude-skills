@@ -32,4 +32,9 @@ argument-hint: "[projeto .dproj] [build]"
    (`HKCU:\Software\Embarcadero\BDS\<versão>\Library\Win32`) e com `%APPDATA%\Embarcadero\BDS\<versão>\EnvOptions.proj`, que é o que o
    msbuild lê, e explique ao usuário. Não altere o `.dproj` nem as opções do IDE para fazer compilar sem pedido.
 
+**Editar fonte ANSI**: `.pas`/`.dfm` em Windows-1252 não podem ser editados pelas ferramentas de edição (só gravam UTF-8). Use
+`node "<pasta desta skill>\scripts\editar-ansi.mjs" <arquivo> <edicoes.json>`, com `[{ "old": ..., "new": ... }]` em UTF-8 no
+scratchpad: troca cada trecho (que precisa ser único) byte a byte, mantém o CRLF e não grava nada se alguma edição falhar. Confira
+no `git diff` (convertido com `iconv -f cp1252`) que só mudou o que devia.
+
 Não rode o executável, não faça commit e não mexa nas pastas de saída (`DCU`, `bin`) além do que o próprio msbuild grava.
