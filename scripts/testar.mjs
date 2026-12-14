@@ -138,6 +138,7 @@ teste('sintaxe: scripts Node e PowerShell', () => {
     }
     const powershell = [join(SKILLS, 'doc-sync', 'scripts', 'kb-tools.ps1'), join(CENTRAL, 'projetos', 'cargas', 'doc-sync', 'scripts', 'auditoria.ps1'),
         join(SKILLS, 'iniciar-dashboard-frt', 'scripts', 'instalar-alias.ps1'), join(SKILLS, 'iniciar-dashboard-frt', 'scripts', 'executar.ps1'),
+        join(SKILLS, 'validar-xml-dfe', 'scripts', 'validar-xsd.ps1'), join(SKILLS, 'validar-xml-dfe', 'scripts', 'compilar-roundtrip.ps1'),
         join(CENTRAL, 'instalar.ps1'), join(CENTRAL, 'verificar-projetos.ps1')];
     const lista = powershell.map((p) => `'${p.replaceAll("'", "''")}'`).join(',');
     const comando = `$total = 0; foreach ($p in @(${lista})) { $e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($p, [ref]$null, [ref]$e); if ($e.Count) { Write-Output "$p : $($e[0].Message)"; $total += $e.Count } }; exit $total`;
@@ -214,6 +215,40 @@ teste('revisar-padroes/substituir.mjs: mantém CRLF e BOM e não altera nada se 
     esperar(falha.codigo === 1, 'trecho repetido não falhou');
     esperar(/par 2: trecho aparece 3 vez/.test(falha.saida), `erro não explicado: ${falha.saida}`);
     esperar(readFileSync(arquivo, 'utf8') === esperado, 'alterou o arquivo apesar da falha');
+});
+
+teste('validar-xml-dfe: XSD do CT-e com modal e comparação dos campos antes e depois do ACBr', () => {
+    const pasta = join(temporaria, 'validar-xml-dfe');
+    const schemas = join(pasta, 'schemas');
+    const original = join(pasta, 'original');
+    const regenerado = join(pasta, 'regenerado');
+    for (const p of [schemas, original, regenerado]) mkdirSync(p, { recursive: true });
+    const ns = 'http://www.portalfiscal.inf.br/cte';
+    writeFileSync(join(schemas, 'cte_v4.00.xsd'), `<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="${ns}" xmlns="${ns}" elementFormDefault="qualified">
+  <xs:element name="CTe"><xs:complexType><xs:sequence><xs:element name="infCte"><xs:complexType><xs:sequence>
+    <xs:element name="emit"><xs:complexType><xs:sequence><xs:element name="CNPJ" type="xs:string"/><xs:element name="xNome" type="xs:string"/></xs:sequence></xs:complexType></xs:element>
+    <xs:element name="infModal"><xs:complexType><xs:sequence><xs:any processContents="skip"/></xs:sequence><xs:attribute name="versaoModal" type="xs:string"/></xs:complexType></xs:element>
+  </xs:sequence><xs:attribute name="versao" type="xs:string"/><xs:attribute name="Id" type="xs:string"/></xs:complexType></xs:element></xs:sequence></xs:complexType></xs:element>
+</xs:schema>`);
+    writeFileSync(join(schemas, 'cteModalRodoviario_v4.00.xsd'), `<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="${ns}" xmlns="${ns}" elementFormDefault="qualified">
+  <xs:element name="rodo"><xs:complexType><xs:sequence><xs:element name="RNTRC" type="xs:string"/></xs:sequence></xs:complexType></xs:element>
+</xs:schema>`);
+    const cte = (emit, modal) => `<?xml version="1.0" encoding="UTF-8"?><CTe xmlns="${ns}"><infCte versao="4.00" Id="CTe1">${emit}<infModal versaoModal="4.00">${modal}</infModal></infCte></CTe>`;
+    writeFileSync(join(original, 'ok.xml'), cte('<emit><CNPJ>1</CNPJ><xNome>Emissão</xNome></emit>', '<rodo><RNTRC>123</RNTRC></rodo>'));
+    writeFileSync(join(original, 'erro.xml'), cte('<emit><xNome>X</xNome><CNPJ>1</CNPJ></emit>', '<rodo><xNome>sem RNTRC</xNome></rodo>'));
+    const validar = rodar('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(SKILLS, 'validar-xml-dfe', 'scripts', 'validar-xsd.ps1'), '-Pasta', original, '-SchemasCTe', schemas]);
+    esperar(validar.codigo === 1, `XML fora do schema não falhou: ${validar.saida}`);
+    esperar(/=== ok\.xml: OK/.test(validar.saida), `XML válido não passou: ${validar.saida}`);
+    esperar(/CTe\/infCte\/emit\/xNome/.test(validar.saida) && /\[modal rodo\]/.test(validar.saida), `erros de ordem e do modal não apontados: ${validar.saida}`);
+
+    writeFileSync(join(regenerado, 'ok.xml'), cte('<emit><CNPJ>1</CNPJ><xNome>Emissao</xNome></emit>', '<rodo><RNTRC>123</RNTRC></rodo>').replace('Id="CTe1"', 'Id="CTe2"'));
+    const comparar = join(SKILLS, 'validar-xml-dfe', 'scripts', 'comparar-xml.mjs');
+    const diferente = node(comparar, [original, regenerado]);
+    esperar(diferente.codigo === 1, `diferenças não falharam: ${diferente.saida}`);
+    esperar(/- CTe\/infCte\/emit\/xNome=Emissão/.test(diferente.saida) && /sem arquivo regenerado/.test(diferente.saida), `diferença ou arquivo faltando não apontados: ${diferente.saida}`);
+    rmSync(join(original, 'erro.xml'));
+    const igual = node(comparar, [original, regenerado, '--sem-acentos', '--ignorar', 'infCte@Id=']);
+    esperar(igual.codigo === 0 && /=== ok\.xml: igual/.test(igual.saida), `acento ou campo ignorado ainda aparecem: ${igual.saida}`);
 });
 
 rmSync(temporaria, { recursive: true, force: true });
