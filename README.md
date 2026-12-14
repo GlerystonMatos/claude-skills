@@ -6,9 +6,9 @@ Skills do Claude Code e do Codex, versionadas num só lugar.
 
 | Pasta | Conteúdo | Instalação |
 |---|---|---|
-| `skills/` | Skills genéricas, usadas em qualquer projeto (`texto-commit`, `incrementar-versao`, `doc-sync`, `iniciar-ambiente-docker`, `checklist-prompt`, `validar-rebase`, `compose-padrao`, `revisar-padroes`, `infra-gcp-padrao`, `antes-do-commit`, `api-teste`, `ensaio-migracao-firestore`, `medir-layout`, `iniciar-dashboard-frt`, `sincronizar-gitconfig`, `apagar-branch`, `igualar-ao-argos`, `commitar`, `criar-pull-request`, `compilar-delphi`, `explicar-funcionalidade`, `diagnosticar-gcp`, `avisos-build`, `otimizar-prompt`, `validar-xml-dfe`, `analisar-nt-sefaz`) | Globais: `~/.claude/skills/<skill>` (Claude Code) e `~/.codex/skills/<skill>` (Codex) são junções para `skills/<skill>` |
+| `skills/` | Skills genéricas, usadas em qualquer projeto (`texto-commit`, `incrementar-versao`, `doc-sync`, `iniciar-ambiente-docker`, `checklist-prompt`, `validar-rebase`, `compose-padrao`, `revisar-padroes`, `infra-gcp-padrao`, `antes-do-commit`, `api-teste`, `ensaio-migracao-firestore`, `medir-layout`, `iniciar-dashboard-frt`, `sincronizar-gitconfig`, `apagar-branch`, `igualar-ao-argos`, `commitar`, `criar-pull-request`, `compilar-delphi`, `explicar-funcionalidade`, `diagnosticar-gcp`, `avisos-build`, `otimizar-prompt`, `validar-xml-dfe`, `analisar-nt-sefaz`, `atualizar-acbr`) | Globais: `~/.claude/skills/<skill>` (Claude Code) e `~/.codex/skills/<skill>` (Codex) são junções para `skills/<skill>` |
 | `scripts/` | Ferramentas do repositório: `configuracao.mjs` (lê a configuração de um projeto), `verificar-repositorio.mjs` e `testar.mjs` | Não são skills; ficam fora de `skills/` |
-| `projetos/<repo>/` | Configuração de cada projeto para as skills globais: `<skill>.md` (itens, portas, comandos, variáveis) e `<skill>/scripts/` | Só aqui; os projetos não guardam skills. `<repo>` = nome do repositório no `origin` |
+| `projetos/<repo>/` | Configuração de cada projeto para as skills globais: `<skill>.md` (itens, portas, comandos, variáveis) e `<skill>/scripts/` | Só aqui; os projetos não guardam skills. `<repo>` = nome do repositório no `origin` (SVN: a raiz do repositório) |
 
 ## Instalar ou atualizar as skills globais
 
@@ -27,7 +27,8 @@ Como a pasta global aponta para o repositório, editar uma skill aqui já vale n
 Skills como `antes-do-commit`, `api-teste` e `medir-layout` têm uma parte comum (o `SKILL.md` em `skills/`) e uma parte de cada
 projeto, em `projetos/<repo>/<skill>.md` (e scripts em `projetos/<repo>/<skill>/scripts/`). A skill roda, na raiz do projeto,
 `node "$(git -C "<pasta da skill>" rev-parse --show-toplevel)/scripts/configuracao.mjs" <skill>` (a pasta da skill é uma junção;
-`..` não serve): o script acha o projeto pelo nome do repositório em `git remote get-url origin` (sem remote, o nome da pasta) e mostra
+`..` não serve): o script acha o projeto pelo nome do repositório em `git remote get-url origin` (sem remote, o nome da pasta; em cópia de trabalho
+SVN, o último trecho do `Repository Root` do `svn info`, com o svn do PATH ou o do TortoiseSVN) e mostra
 a base e a configuração. Sem configuração para o projeto (`SEM CONFIGURACAO`), a skill avisa e propõe criar o arquivo na hora.
 
 - **Base comum**: a configuração que começa com `Base: <repo>` herda `projetos/<repo>/padrao/<skill>.md`, o padrão que aquele

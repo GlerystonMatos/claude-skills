@@ -56,6 +56,81 @@ teste('configuracao.mjs: base + projeto, sem configuração e sem remote', () =>
     esperar(semRemoto.saida.includes('repositorio: sem-remoto-xyz'), 'sem remote deveria usar o nome da pasta');
 });
 
+teste('configuracao.mjs: cópia de trabalho SVN usa o nome da raiz do repositório', () => {
+    const tortoise = join(process.env.ProgramFiles ?? 'C:\\Program Files', 'TortoiseSVN', 'bin');
+    // TortoiseSVN primeiro: o svn do PATH pode ser antigo demais para o repositório criado pelo svnadmin novo.
+    const binario = (nome) => [join(tortoise, `${nome}.exe`), nome].find((exe) => rodar(exe, ['--version', '--quiet']).codigo === 0);
+    const svnadmin = binario('svnadmin');
+    const svn = binario('svn');
+    if (!svnadmin || !svn) return; // máquina sem SVN: nada a testar
+    const repositorio = join(temporaria, 'svn-repo', 'repo-svn-xyz');
+    mkdirSync(dirname(repositorio), { recursive: true });
+    esperar(rodar(svnadmin, ['create', repositorio]).codigo === 0, 'svnadmin create falhou');
+    const copia = join(temporaria, 'copia-svn');
+    const url = `file:///${repositorio.replace(/\\/g, '/').replace(/^\//, '')}`;
+    esperar(rodar(svn, ['checkout', '-q', url, copia]).codigo === 0, 'svn checkout falhou');
+    const saida = node(join(CENTRAL, 'scripts', 'configuracao.mjs'), ['api-teste'], { cwd: copia });
+    esperar(saida.saida.includes('repositorio: repo-svn-xyz'), `não usou o nome do repositório SVN: ${saida.saida}`);
+});
+
+teste('atualizar-acbr: detecta as personalizações e reaplica sobre o oficial novo', () => {
+    const pasta = join(temporaria, 'acbr');
+    const escrever = (raiz, arquivos) => {
+        for (const [nome, conteudo] of Object.entries(arquivos)) {
+            mkdirSync(dirname(join(raiz, nome)), { recursive: true });
+            writeFileSync(join(raiz, nome), conteudo);
+        }
+    };
+    const linhas = (...itens) => `${itens.join('\r\n')}\r\n`;
+    // oficial na revisão da última sincronização
+    escrever(join(pasta, 'base'), {
+        'igual.pas': linhas('a'),
+        'sem-mudanca-no-oficial.pas': linhas('a', 'b', 'c'),
+        'mescla.pas': linhas('1', '2', '3', '4', '5', '6', '7', '8'),
+        'incorporado.pas': linhas('x'),
+        'conflito.pas': linhas('p', 'q', 'r'),
+        'bin/removido.txt': 'lixo',
+    });
+    // empresa = base + personalizações (com LF, como vem do svn:eol-style de outra máquina)
+    escrever(join(pasta, 'tel'), {
+        'igual.pas': 'a\n',
+        'sem-mudanca-no-oficial.pas': linhas('a', 'B empresa', 'c'),
+        'mescla.pas': 'EMPRESA\n2\n3\n4\n5\n6\n7\n8\n',
+        'incorporado.pas': linhas('x corrigido'),
+        'conflito.pas': linhas('p', 'q empresa', 'r'),
+        'novo-da-empresa.pas': 'meu',
+    });
+    const scripts = join(SKILLS, 'atualizar-acbr', 'scripts');
+    const saida = join(pasta, 'personalizacoes');
+    const deteccao = node(join(scripts, 'personalizacoes.mjs'), ['--oficial', join(pasta, 'base'), '--tel', join(pasta, 'tel'), '--saida', saida]);
+    esperar(deteccao.codigo === 0, deteccao.saida);
+    const tipos = Object.fromEntries(JSON.parse(readFileSync(join(saida, 'personalizacoes.json'), 'utf8')).map((item) => [item.arquivo, item.tipo]));
+    esperar(!tipos['igual.pas'], 'diferença só de CRLF não é personalização');
+    esperar(tipos['novo-da-empresa.pas'] === 'so-empresa' && tipos['bin/removido.txt'] === 'removido-na-empresa', JSON.stringify(tipos));
+    // a pasta da empresa recebe o oficial novo (o espelhamento) e as personalizações voltam
+    rmSync(join(pasta, 'tel'), { recursive: true });
+    escrever(join(pasta, 'tel'), {
+        'igual.pas': linhas('a'),
+        'sem-mudanca-no-oficial.pas': linhas('a', 'b', 'c'),
+        'mescla.pas': linhas('1', '2', '3', '4', '5', '6', '7', 'OFICIAL'),
+        'incorporado.pas': linhas('x corrigido'),
+        'conflito.pas': linhas('p', 'q oficial', 'r'),
+        'bin/removido.txt': 'lixo',
+    });
+    mkdirSync(join(pasta, 'tel', 'bin', 'Debug', 'vazia'), { recursive: true }); // pasta do oficial sem arquivos
+    const reaplicacao = node(join(scripts, 'reaplicar.mjs'), ['--tel', join(pasta, 'tel'), '--personalizacoes', saida]);
+    esperar(reaplicacao.codigo === 1, `deveria sair com 1 pelo conflito: ${reaplicacao.saida}`);
+    const situacoes = Object.fromEntries(JSON.parse(readFileSync(join(saida, 'reaplicacao.json'), 'utf8')).map((item) => [item.arquivo, item.situacao]));
+    esperar(situacoes['sem-mudanca-no-oficial.pas'] === 'aplicado', JSON.stringify(situacoes));
+    esperar(situacoes['mescla.pas'] === 'mesclado', JSON.stringify(situacoes));
+    esperar(situacoes['incorporado.pas'] === 'incorporado-pelo-oficial', JSON.stringify(situacoes));
+    esperar(situacoes['conflito.pas'].startsWith('conflito'), JSON.stringify(situacoes));
+    esperar(situacoes['novo-da-empresa.pas'] === 'restaurado' && situacoes['bin/removido.txt'] === 'removido-de-novo', JSON.stringify(situacoes));
+    const mesclado = readFileSync(join(pasta, 'tel', 'mescla.pas'), 'latin1');
+    esperar(mesclado === linhas('EMPRESA', '2', '3', '4', '5', '6', '7', 'OFICIAL'), `merge errado ou sem CRLF: ${JSON.stringify(mesclado)}`);
+    esperar(!existsSync(join(pasta, 'tel', 'bin')), 'a pasta do arquivo removido deveria ter sido apagada');
+});
+
 teste('api-teste/usuario-teste.mjs: modelos argos e iris, reaproveitamento e hash', () => {
     const script = join(SKILLS, 'api-teste', 'scripts', 'usuario-teste.mjs');
     for (const modelo of ['argos', 'iris']) {

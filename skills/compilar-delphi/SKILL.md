@@ -22,8 +22,9 @@ argument-hint: "[projeto .dproj] [build]"
      -Alvo Make -Config Release -Plataforma Win32 -VersaoBds 14.0 -Log <scratchpad>\compilar-delphi.log -Unidades "KrA.pas,KrB.pas"
    ```
 
-   `-Unidades` recebe as units alteradas (separadas por vírgula) para listar só os warnings e hints delas. O log completo fica no
-   scratchpad, nunca dentro do projeto.
+   `-CaminhoExtra "..\..\FortesLib"` soma pastas ao fim do `DCC_UnitSearchPath` só nesta compilação (ex.: escolher a versão de uma
+   biblioteca de terceiros sem mudar o `.dproj` nem o Library Path do IDE). `-Unidades` recebe as units alteradas (separadas por
+   vírgula) para listar só os warnings e hints delas. O log completo fica no scratchpad, nunca dentro do projeto.
 5. **Relatar**: o resultado, os erros (`arquivo(linha): error ...`), os warnings das units alteradas e o caminho e a hora do
    executável. Executável "NÃO foi regravado" com sucesso indica que nada precisava recompilar; diga isso.
 6. **Erro**: erro no código alterado → corrija e compile de novo. Erro de ambiente (`File not found` de unit ou `.inc` de fora do

@@ -5,7 +5,9 @@
     [ValidateSet('Make', 'Build')][string]$Alvo = 'Make',
     [string]$VersaoBds = '14.0',
     [string]$Log = '',
-    [string]$Unidades = ''
+    [string]$Unidades = '',
+    # Pastas somadas ao fim do DCC_UnitSearchPath só nesta compilação (ex.: qual FortesLib usar), sem mexer no .dproj nem no IDE.
+    [string]$CaminhoExtra = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,6 +52,14 @@ if (-not $Log) { $Log = Join-Path $env:TEMP ("compilar-delphi-" + [IO.Path]::Get
 $env:DELPHI = $pastaDelphi
 $inicio = Get-Date
 $comando = "`"$pastaDelphi\bin\rsvars.bat`" && msbuild `"$arquivoProjeto`" /t:$Alvo /p:Config=$Config /p:Platform=$Plataforma /v:minimal /nologo"
+if ($CaminhoExtra) {
+    # Propriedade da linha de comando substitui todas as do .dproj: só dá para somar quando o projeto tem um DCC_UnitSearchPath.
+    $caminhos = [regex]::Matches((Get-Content $arquivoProjeto -Raw), '<DCC_UnitSearchPath>([^<]*)</DCC_UnitSearchPath>')
+    if ($caminhos.Count -ne 1) { throw "-CaminhoExtra precisa de exatamente um DCC_UnitSearchPath no .dproj (há $($caminhos.Count))." }
+    $busca = ($caminhos[0].Groups[1].Value -replace ';?\$\(DCC_UnitSearchPath\)', '').TrimEnd(';') + ';' + $CaminhoExtra.Trim(';')
+    $comando += " `"/p:DCC_UnitSearchPath=$($busca -replace ';', '%3B')`""
+    Write-Output "Caminho extra: $CaminhoExtra"
+}
 cmd /c $comando | Out-File -FilePath $Log -Encoding utf8
 $codigo = $LASTEXITCODE
 $duracao = [int]((Get-Date) - $inicio).TotalSeconds

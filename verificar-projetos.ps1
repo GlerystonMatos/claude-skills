@@ -33,8 +33,25 @@ function Get-RepositoriosDosProjetos([string]$Raiz) {
 }
 
 function Get-NomeDoRepositorio([string]$Pasta) {
+  if (-not (Test-Path -LiteralPath (Join-Path $Pasta '.git'))) { return Get-NomeDoRepositorioSvn $Pasta }
   $Remoto = (& git -C $Pasta remote get-url origin 2>$null)
   if ($LASTEXITCODE -eq 0 -and $Remoto) { return ([IO.Path]::GetFileName($Remoto.Trim().TrimEnd('/'))) -replace '\.git$', '' }
+  return Split-Path $Pasta -Leaf
+}
+
+# Copias de trabalho SVN (a pasta .svn fica so na raiz): o nome e o ultimo trecho da raiz do repositorio, como no configuracao.mjs.
+function Get-CopiasSvn([string]$Raiz) {
+  Get-ChildItem -LiteralPath $Raiz -Directory -Recurse -Depth 3 -Force -Filter '.svn' -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -notmatch '\\node_modules\\' } |
+    ForEach-Object { $_.Parent }
+}
+
+function Get-NomeDoRepositorioSvn([string]$Pasta) {
+  $Candidatos = @('svn', (Join-Path $env:ProgramFiles 'TortoiseSVN\bin\svn.exe'))
+  foreach ($Svn in $Candidatos) {
+    try { $Url = (& $Svn info --non-interactive --show-item repos-root-url $Pasta 2>$null) } catch { continue }
+    if ($LASTEXITCODE -eq 0 -and $Url) { return [IO.Path]::GetFileName("$Url".Trim().TrimEnd('/')) }
+  }
   return Split-Path $Pasta -Leaf
 }
 
@@ -54,7 +71,7 @@ $Raiz = Get-PastaProjetos
 Write-Host "Verificando os projetos em $Raiz (nada e copiado nem removido)"
 $Encontrados = @{}
 
-Get-RepositoriosDosProjetos $Raiz | ForEach-Object {
+@(Get-RepositoriosDosProjetos $Raiz) + @(Get-CopiasSvn $Raiz) | ForEach-Object {
   $Pasta = $_.FullName
   $Repo = Get-NomeDoRepositorio $Pasta
   $Encontrados[$Repo] = $Pasta
@@ -74,7 +91,7 @@ Get-RepositoriosDosProjetos $Raiz | ForEach-Object {
 }
 
 Get-ChildItem -LiteralPath $PastaConfiguracoes -Directory | Where-Object { -not $Encontrados.ContainsKey($_.Name) } | ForEach-Object {
-  Write-Host "info:  projetos/$($_.Name) nao tem repositorio local nesta maquina (o nome vem do remote origin); se o projeto acabou, apague a pasta"
+  Write-Host "info:  projetos/$($_.Name) nao tem repositorio local nesta maquina (o nome vem do remote origin ou da raiz do SVN); se o projeto acabou, apague a pasta"
 }
 
 if ($Avisos -eq 0) { Write-Host 'Tudo certo: claude-skills consistente e nenhuma skill local nos projetos.' }

@@ -10,11 +10,25 @@ function git(...argumentos) {
     return resultado.status === 0 ? resultado.stdout.trim() : '';
 }
 
+// SVN: o svn do PATH pode ser antigo demais para a cópia de trabalho (ou para --show-item, que não depende do idioma);
+// tenta também o do TortoiseSVN.
+function raizSvn() {
+    const candidatos = ['svn', join(process.env.ProgramFiles ?? 'C:\\Program Files', 'TortoiseSVN', 'bin', 'svn.exe')];
+    for (const svn of candidatos) {
+        const resultado = spawnSync(svn, ['info', '--non-interactive', '--show-item', 'repos-root-url'], { encoding: 'utf8' });
+        const raiz = resultado.status === 0 ? resultado.stdout.trim() : '';
+        if (raiz) return raiz;
+    }
+    return '';
+}
+
 function nomeDoRepositorio() {
     const remoto = git('remote', 'get-url', 'origin');
     if (remoto) return basename(remoto.replace(/\/+$/, '')).replace(/\.git$/, '');
     const raiz = git('rev-parse', '--show-toplevel');
-    return raiz ? basename(raiz) : '';
+    if (raiz) return basename(raiz);
+    const svn = raizSvn();
+    return svn ? basename(svn.replace(/\/+$/, '')) : '';
 }
 
 function ler(caminho) {
@@ -28,7 +42,7 @@ if (!skill || skill.startsWith('-')) {
 }
 const repo = nomeDoRepositorio();
 if (!repo) {
-    console.log('ERRO: a pasta atual não está num repositório git.');
+    console.log('ERRO: a pasta atual não está num repositório git nem SVN.');
     process.exit(2);
 }
 
