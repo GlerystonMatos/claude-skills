@@ -34,13 +34,16 @@ Escolhe o schema pela raiz (CTe, CTeSimp, MDFe) e pela versão do `infCte`/`infM
    `powershell -NoProfile -ExecutionPolicy Bypass -File <scripts>/compilar-roundtrip.ps1 -FontesACBr <Fontes> -Saida <pasta> -PastaDlls <dlls>`
    (lazbuild do Lazarus em `C:\lazarus`, ou `-Lazarus <pasta>`). Erro de unit não encontrada depois de atualizar o ACBr: a pasta nova
    também precisa entrar no `.lpi` do emissor.
-2. `<pasta>/roundtrip-acbr.exe <xml> <regenerado> [gibscbs=pelasregras|somente|sempre]`, com as mesmas opções do emissor.
-3. Valide `<regenerado>` no XSD como no passo 2: o que o ACBr gera é o que vai para a SEFAZ.
+2. `<pasta>/roundtrip-acbr.exe <pasta_xml> <pasta_regenerado> [gibscbs=pelasregras|somente|sempre]`, com as mesmas opções do
+   emissor. Os dois argumentos são pastas (com um arquivo no lugar, ele cria uma pasta com o nome do arquivo); para rodar só alguns
+   cenários, copie-os para uma pasta à parte.
+3. Valide `<pasta_regenerado>` no XSD como no passo 2: o que o ACBr gera é o que vai para a SEFAZ.
 
 ## 4. Comparar
 
-`node <scripts>/comparar-xml.mjs <xml> <regenerado> --sem-acentos --ignorar <regex>...`, com as regex das diferenças conhecidas da
-configuração. No Git Bash, regex que começa com `/` é convertida em caminho do Windows: rode com `MSYS_NO_PATHCONV=1`.
+`node <scripts>/comparar-xml.mjs <pasta_xml> <pasta_regenerado> --sem-acentos --ignorar <regex>...`, com as regex das diferenças
+conhecidas da configuração. No Git Bash, regex que começa com `/` é convertida em caminho do Windows: rode com `MSYS_NO_PATHCONV=1`,
+e aí passe também o script e as pastas com a letra da unidade (`C:/...`), porque `/c/...` deixa de ser convertido.
 
 Classifique cada diferença que sobrar:
 - **Esperada**: formatação (casas decimais), valor padrão que o ACBr completa sem mudar o sentido.

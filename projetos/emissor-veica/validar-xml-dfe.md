@@ -34,5 +34,8 @@ A `ValidadorXsd` grava um arquivo por teste (nome do teste) quando a variável e
   com 4 casas; tira `vTotDFe` zerado.
 - MDF-e: a fixture "campos obrigatórios" não tem `emit/IE` nem `xSeg` (erro de fixture), e o ACBr não lê o CNPJ/CPF de `infResp`
   (comportamento antigo do ACBr).
+- Com `gCompraGov/pRedutor` > 0, o ACBr grava o `gRed` no IBS da UF, no IBS do município e na CBS (zerado, se não vier). Por isso o
+  C# exige o `GRed` nos três grupos quando há redutor.
+- CT-e Simplificado com vários itens (`Dets`): cada `det` tem o seu IBSCBS, e o ACBr mantém os itens e os totais somados.
 - Diferença fora dessa lista é para analisar. Exemplo já corrigido: MEI (CRT 4) com IBSCBS ganhava `gIBSCBS` zerado (rejeição 1107);
   hoje o C# não grava o IBSCBS para MEI.
