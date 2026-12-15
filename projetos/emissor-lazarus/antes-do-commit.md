@@ -10,6 +10,10 @@ Itens específicos lidos pela skill global `antes-do-commit`. Emissor Free Pasca
    existentes (o .NET repassa).
 2. **Webservice**: o tipo de emissão (normal ou SVC) vem do XML ou da chave (posição 35), nunca fixo.
 3. **Docker**: imagem com versão fixa e healthcheck.
+4. **ACBr atualizado** (`bin/ACBr/Fontes`): a pasta `bin/` está no `.gitignore`, então arquivo novo do ACBr não aparece no
+   `git status`. Conferir com `git status --ignored bin/ACBr/Fontes` e incluir com `git add -f`; unit nova também entra no
+   `console/emissor.lpi`. Contornos de erro do ACBr (ex.: `src/utotaldfe.pas`) ficam documentados no README para sair quando o ACBr
+   corrigir.
 
 ## Finais de linha
 
