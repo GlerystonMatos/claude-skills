@@ -7,7 +7,14 @@ description: Mantém o checklist de validação dos pedidos do usuário — a ca
 
 Objetivo: o usuário sempre tem, num arquivo só, a lista do que pediu e ainda precisa conferir, sem itens já verificados.
 
+## 0. Configuração
+
+Na raiz do projeto, rode `node "$(git -C "<pasta desta skill>" rev-parse --show-toplevel)/scripts/configuracao.mjs" checklist-prompt`.
+A configuração pode dizer onde fica o checklist (quando o projeto não aceita arquivos na raiz) e itens que todo pedido deve ter. Sem
+configuração, siga o padrão abaixo.
+
 ## 1. Achar o arquivo
+- Se a configuração indicar o arquivo, use-o (crie-o, se não existir) e pule o resto deste passo.
 - Procure na raiz do repositório um `checklist-validacao-*.md` (ex.: `checklist-validacao-gm-projeto.md`). Havendo mais de um, use o do
   branch atual (`git branch --show-current`, com `/` trocada por `-`).
 - Sem arquivo, crie `checklist-validacao-<branch>.md` na raiz, com o título `# Checklist de validação (<branch>)` e uma linha explicando o
