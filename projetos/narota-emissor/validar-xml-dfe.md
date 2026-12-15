@@ -27,13 +27,15 @@ passo 2 da skill valida também nos schemas do Lazarus.
 --sem-acentos --ignorar "/cDV=" --ignorar "/cCT=" --ignorar "/cMDF=" --ignorar "inf(Cte|MDFe)@Id="
 --ignorar "/xNome=CTE? ?-?E? ?EMITIDO EM AMBIENTE DE HOMOLOGACAO" --ignorar "ICMSUFFim/[^=]*=0\.00$"
 --ignorar "enderToma/cPais=1058$" --ignorar "toma4/enderToma/CEP=00000000$"
+--ignorar "compl/Entrega/sem(Data/tpPer|Hora/tpHor)=0$"
 ```
 
 - A chave das fixtures é fictícia: o ACBr recalcula `cCT`/`cMDF`, `cDV` e o `Id`.
 - Em homologação, o ACBr troca `xNome` dos participantes pelo texto da SEFAZ.
 - O ACBr completa `ICMSUFFim` com zeros, `cPais` 1058 e CEP zerado do tomador; tira `vTotDFe` zerado.
-- Sem previsão de entrega o C# não grava `Entrega` (o grupo é opcional); o veica grava `semData`.
+- Sem previsão de entrega o C# não grava `Entrega` (o grupo é opcional); o ACBr acrescenta `semData`/`semHora` com 0 (sem data definida).
 - MDF-e: a fixture "campos obrigatórios" não tem `emit/IE` nem `xSeg` (erro de fixture), e o ACBr não lê o CNPJ/CPF de `infResp`.
-- ACBr oficial: no CT-e Simplificado de substituição (`tpCTe` 6) o `Ler_Total` não lê `total/vTotDFe` (só no `tpCTe` 5) e a tag
-  some. O NaRota não emite `tpCTe` 6 hoje; se passar a emitir, corrija no ACBr do Lazarus antes.
+- ACBr oficial: no CT-e Simplificado de substituição (`tpCTe` 6) o `Ler_Total` não lê `total/vTotDFe` (só no `tpCTe` 5). O
+  emissor-lazarus repõe o valor no serviço (`utotaldfe`), mas o round-trip usa o ACBr puro: a perda de `total/vTotDFe` no cenário
+  `tpCTe` 6 (`XmlCteSimplificadoTest_2`) é esperada. Se sumir também no `tpCTe` 5, é regressão.
 - Diferença fora dessa lista é para analisar.
