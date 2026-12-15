@@ -13,6 +13,11 @@ existir nela, pergunte ao usuário onde está.
 Objetivo: um `docker-compose.yml` que sobe a API e o front juntos, igual ao do Argos, sem quebrar o que o projeto já tem.
 
 ## 1. Levantar antes de escrever
+- **Configuração**: na raiz do projeto, rode
+  `node "$(git -C "<pasta desta skill>" rev-parse --show-toplevel)/scripts/configuracao.mjs" compose-padrao`. Ela diz o que o projeto
+  já decidiu e foge do padrão abaixo (outra stack, composes separados, rede compartilhada, só HTTP); o que ela diz vale sobre esta
+  skill. `SEM CONFIGURACAO` → siga o padrão e, no fim, proponha gravar `projetos/<repositorio>/compose-padrao.md` com as decisões
+  tomadas, seguindo as regras do `claude-skills`.
 - Leia o compose atual do projeto, o `docker-compose.yml` do Argos (`<projetos>\argos`) e os Dockerfiles (API e front). O Argos é a
   referência de forma: indentação de 4 espaços, ordem das chaves, linhas de comando comentadas no fim do arquivo.
 - Ache o repositório do front. Se o usuário não informou o caminho, procure uma pasta irmã com `package.json` + `Dockerfile` (ex.: API em
