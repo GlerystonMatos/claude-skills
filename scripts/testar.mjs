@@ -326,6 +326,28 @@ teste('validar-xml-dfe: XSD do CT-e com modal e comparação dos campos antes e 
     esperar(igual.codigo === 0 && /=== ok\.xml: igual/.test(igual.saida), `acento ou campo ignorado ainda aparecem: ${igual.saida}`);
 });
 
+teste('retomar-codex: lista a sessão do usuário, sem o revisor, e oculta segredos', () => {
+    const codex = join(temporaria, 'codex');
+    const pasta = join(codex, 'sessions', '2026', '01', '01');
+    mkdirSync(pasta, { recursive: true });
+    const gravar = (nome, ...itens) => writeFileSync(join(pasta, nome), `${itens.map((item) => JSON.stringify(item)).join('\n')}\n`);
+    const em = (minuto, type, payload) => ({ timestamp: `2026-01-01T10:${minuto}:00Z`, type, payload });
+    gravar('usuario.jsonl', em('00', 'session_meta', { cwd: temporaria, source: 'vscode' }), em('01', 'event_msg', { type: 'task_started' }),
+        em('02', 'event_msg', { type: 'item_completed', item: { type: 'UserMessage', content: [{ type: 'text', text: 'ajuste a API senha=abc123' }] } }),
+        em('03', 'response_item', { type: 'function_call', name: 'exec', arguments: 'git status' }),
+        em('04', 'event_msg', { type: 'task_complete', error: { message: 'limite atingido', codex_error_info: 'usage_limit_exceeded' } }));
+    gravar('revisor.jsonl', em('09', 'session_meta', { cwd: temporaria, source: { subagent: { other: 'guardian' } } }));
+    const script = join(SKILLS, 'retomar-codex', 'scripts', 'sessao.mjs');
+    const lista = node(script, ['listar', '--pasta', temporaria, '--codex', codex]);
+    esperar(lista.codigo === 0 && lista.saida.includes('usuario.jsonl') && lista.saida.includes('usage_limit_exceeded'), lista.saida);
+    esperar(!lista.saida.includes('revisor.jsonl'), 'listou a sessão do revisor automático');
+    const conversa = node(script, ['mostrar', join(pasta, 'usuario.jsonl'), '--codex', codex]);
+    esperar(conversa.saida.includes('PAROU: limite atingido') && conversa.saida.includes('ajuste a API'), conversa.saida);
+    esperar(!conversa.saida.includes('abc123'), 'exibiu a senha');
+    const ultimas = node(script, ['acoes', join(pasta, 'usuario.jsonl'), '--codex', codex]);
+    esperar(ultimas.saida.includes('git status'), ultimas.saida);
+});
+
 rmSync(temporaria, { recursive: true, force: true });
 for (const r of resultados) console.log(`${r.ok ? 'ok   ' : 'FALHA'} ${r.nome}${r.ok ? '' : `\n      ${r.detalhe}`}`);
 const falhas = resultados.filter((r) => !r.ok).length;
