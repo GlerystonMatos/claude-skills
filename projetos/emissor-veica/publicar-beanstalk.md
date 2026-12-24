@@ -12,6 +12,6 @@ Configuração lida pela skill global `publicar-beanstalk`. Vale para a `Documen
 | `--exige` | `appsettings.json="Name": "DocumentosHom",` e `appsettings.json="LogGroup": "/log/veica/documentos-api-hom",` | `appsettings.json="Name": "Documentos",` e `appsettings.json="LogGroup": "/log/veica/documentos-api",` |
 | Máquinas | 1 (fica fora do ar por cerca de 1 minuto) | 2, uma por vez |
 
-- Saúde: `https://<ambiente>.eba-yy5rp3r3.us-east-1.elasticbeanstalk.com/HealthCheck/Check` (só GET).
+- Saúde: `https://<CNAME do ambiente>/HealthCheck/Check` (só GET); o CNAME vem do `aws elasticbeanstalk describe-environments`.
 - `--env "ConnectionStrings__DefaultConnection=Host=127.0.0.1;Port=1;Database=x;Username=x;Password=x"`: a subida local não usa banco.
 - Tudo em `wwwroot` fica público. Certificado (`.pfx`) e log nunca podem ir no pacote.
