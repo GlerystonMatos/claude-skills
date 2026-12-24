@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, openSync, readdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, openSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -88,11 +88,12 @@ function empacotar(scratchpad) {
     const resultado = spawnSync(executavel, argumentos, { cwd: api, env: { ...process.env, JAVA_HOME: javaHome }, stdio: 'inherit', windowsVerbatimArguments: windows });
     if (resultado.status !== 0) sair('Falha no build do api-v2.');
     const target = join(api, 'target');
-    const jar = readdirSync(target).find(n => n.endsWith('.jar') && !n.endsWith('.original') && !n.includes('sources'));
+    const jar = readdirSync(target).filter(n => n.endsWith('.jar') && !n.includes('sources'))
+        .sort((a, b) => statSync(join(target, b)).mtimeMs - statSync(join(target, a)).mtimeMs)[0];
     if (!jar) sair('Jar não encontrado em target.');
     mkdirSync(scratchpad, { recursive: true });
     copyFileSync(join(target, jar), join(scratchpad, 'api-teste.jar'));
-    console.log(`Jar copiado para ${join(scratchpad, 'api-teste.jar')}.`);
+    console.log(`${jar} copiado para ${join(scratchpad, 'api-teste.jar')}.`);
 }
 
 async function aguardar(porta, segundos) {
