@@ -6,7 +6,7 @@ Skills do Claude Code e do Codex, versionadas num só lugar.
 
 | Pasta | Conteúdo | Instalação |
 |---|---|---|
-| `skills/` | Skills genéricas, usadas em qualquer projeto (`texto-commit`, `incrementar-versao`, `doc-sync`, `iniciar-ambiente-docker`, `checklist-prompt`, `validar-rebase`, `compose-padrao`, `revisar-padroes`, `infra-gcp-padrao`, `antes-do-commit`, `api-teste`, `ensaio-migracao-firestore`, `medir-layout`, `iniciar-dashboard-frt`, `sincronizar-gitconfig`, `apagar-branch`, `igualar-ao-argos`, `commitar`, `criar-pull-request`, `compilar-delphi`, `explicar-funcionalidade`, `diagnosticar-gcp`, `avisos-build`, `otimizar-prompt`, `validar-xml-dfe`, `analisar-nt-sefaz`, `atualizar-acbr`, `retomar-codex`, `publicar-beanstalk`) | Globais: `~/.claude/skills/<skill>` (Claude Code) e `~/.codex/skills/<skill>` (Codex) são junções para `skills/<skill>` |
+| `skills/` | Skills genéricas, usadas em qualquer projeto (`texto-commit`, `incrementar-versao`, `doc-sync`, `iniciar-ambiente-docker`, `checklist-prompt`, `validar-rebase`, `compose-padrao`, `revisar-padroes`, `infra-gcp-padrao`, `antes-do-commit`, `api-teste`, `ensaio-migracao-firestore`, `medir-layout`, `iniciar-dashboard-frt`, `sincronizar-gitconfig`, `apagar-branch`, `igualar-ao-argos`, `commitar`, `criar-pull-request`, `compilar-delphi`, `explicar-funcionalidade`, `diagnosticar-gcp`, `avisos-build`, `otimizar-prompt`, `validar-xml-dfe`, `analisar-nt-sefaz`, `atualizar-acbr`, `retomar-codex`, `publicar-beanstalk`, `atualizar-repositorios`) | Globais: `~/.claude/skills/<skill>` (Claude Code) e `~/.codex/skills/<skill>` (Codex) são junções para `skills/<skill>` |
 | `scripts/` | Ferramentas do repositório: `configuracao.mjs` (lê a configuração de um projeto), `verificar-repositorio.mjs` e `testar.mjs` | Não são skills; ficam fora de `skills/` |
 | `projetos/<repo>/` | Configuração de cada projeto para as skills globais: `<skill>.md` (itens, portas, comandos, variáveis) e `<skill>/scripts/` | Só aqui; os projetos não guardam skills. `<repo>` = nome do repositório no `origin` (SVN: a raiz do repositório) |
 
@@ -49,7 +49,7 @@ Primeiro confere o próprio `claude-skills` (`scripts/verificar-repositorio.mjs`
 à pasta, `description` preenchida, skills citadas que existem, `Base:` que aponta para uma base existente, arquivos de `projetos/` que
 correspondem a uma skill, a lista de skills da tabela acima e finais de linha LF no índice. Em seguida roda `scripts/testar.mjs`, que testa
 os scripts das skills em repositórios e pastas temporárias, sem tocar em nada real (configuração por projeto, usuário de teste, travas
-da cópia do PostgreSQL, linhas perdidas no rebase, estados da sincronização do gitconfig, sintaxe dos scripts Node e PowerShell).
+da cópia do PostgreSQL, linhas perdidas no rebase, estados da sincronização do gitconfig, atualização dos repositórios, sintaxe dos scripts Node e PowerShell).
 
 Depois pede a pasta dos projetos desta máquina (o local muda entre máquinas) e a guarda em `.pasta-projetos`, fora do git, para sugerir na
 próxima vez. Também aceita `-PastaProjetos D:\Projetos`. Procura repositórios git até 3 níveis abaixo dela e **não copia nem remove

@@ -348,6 +348,63 @@ teste('retomar-codex: lista a sessão do usuário, sem o revisor, e oculta segre
     esperar(ultimas.saida.includes('git status'), ultimas.saida);
 });
 
+teste('atualizar-repositorios: avança, alinha origem reescrita e preserva o trabalho local', () => {
+    const base = join(temporaria, 'atualizar');
+    const projetos = join(base, 'projetos');
+    const config = join(base, 'config');
+    const origem = join(base, 'origem', 'repo-x.git');
+    const autor = join(base, 'autor');
+    const maquina = join(projetos, 'repo-x');
+    for (const pasta of [origem, projetos, join(config, 'repo-x')]) mkdirSync(pasta, { recursive: true });
+    const commit = (pasta, texto) => git(pasta, 'commit', '-q', '--allow-empty', '-m', texto);
+    const hash = (pasta, ref) => git(pasta, 'rev-parse', ref).saida.trim();
+    git(origem, 'init', '-q', '--bare', '-b', 'main');
+    rodar('git', ['clone', '-q', origem, autor]);
+    git(autor, 'checkout', '-q', '-b', 'main');
+    commit(autor, 'base');
+    for (const branch of ['reescrito', 'divergente', 'orfao']) {
+        git(autor, 'checkout', '-q', '-b', branch, 'main');
+        commit(autor, `${branch} 1`);
+    }
+    git(autor, 'push', '-q', 'origin', '--all');
+    rodar('git', ['clone', '-q', '-b', 'main', origem, maquina]);
+    for (const branch of ['reescrito', 'divergente', 'orfao']) git(maquina, 'branch', '-q', '--track', branch, `origin/${branch}`);
+    git(maquina, 'checkout', '-q', 'divergente');
+    commit(maquina, 'só na máquina');
+    git(maquina, 'checkout', '-q', 'main');
+    const local = hash(maquina, 'divergente');
+
+    git(autor, 'checkout', '-q', 'main');
+    commit(autor, 'novo');
+    git(autor, 'branch', '-q', 'gm/projeto');
+    git(autor, 'branch', '-q', '-f', 'reescrito', 'main');
+    git(autor, 'checkout', '-q', 'divergente');
+    commit(autor, 'na origem');
+    git(autor, 'push', '-q', '--force', 'origin', '--all');
+    git(autor, 'push', '-q', 'origin', '--delete', 'orfao');
+
+    const script = join(SKILLS, 'atualizar-repositorios', 'scripts', 'atualizar.mjs');
+    const executar = (comando) => node(script, [comando, '--pasta', projetos, '--config', config]);
+    const antes = hash(maquina, 'main');
+    const sem = executar('atualizar');
+    esperar(sem.saida.includes('SEM CONFIGURACAO') && hash(maquina, 'main') === antes, `sem configuração alterou: ${sem.saida}`);
+    writeFileSync(join(config, 'repo-x', 'atualizar-repositorios.md'), 'Principais: main\nDa máquina: reescrito, divergente\nCheckout: main\n');
+    executar('ver');
+    esperar(hash(maquina, 'main') === antes, 'ver alterou o main');
+
+    writeFileSync(join(maquina, 'pendente.txt'), 'x');
+    const sujo = executar('atualizar');
+    esperar(git(maquina, 'branch', '--show-current').saida.trim() === 'main', `trocou de branch com alteração pendente: ${sujo.saida}`);
+    rmSync(join(maquina, 'pendente.txt'));
+    const { saida } = executar('atualizar');
+    for (const branch of ['main', 'reescrito', 'gm/projeto']) {
+        esperar(hash(maquina, branch) === hash(origem, branch), `${branch} não ficou igual à origem: ${sujo.saida}${saida}`);
+    }
+    esperar(hash(maquina, 'divergente') === local && saida.includes('divergente: DIVERGENTE'), `mexeu no divergente: ${saida}`);
+    esperar(/orfao: ORFAO.*; 1 commit/.test(saida) && hash(maquina, 'orfao').length === 40, `órfão: ${saida}`);
+    esperar(git(maquina, 'branch', '--show-current').saida.trim() === 'gm/projeto', `checkout final: ${saida}`);
+});
+
 rmSync(temporaria, { recursive: true, force: true });
 for (const r of resultados) console.log(`${r.ok ? 'ok   ' : 'FALHA'} ${r.nome}${r.ok ? '' : `\n      ${r.detalhe}`}`);
 const falhas = resultados.filter((r) => !r.ok).length;
