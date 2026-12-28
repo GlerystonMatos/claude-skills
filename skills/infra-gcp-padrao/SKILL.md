@@ -1,6 +1,6 @@
 ---
 name: infra-gcp-padrao
-description: Prepara (sem aplicar) a infraestrutura GCP de um projeto no padrão do argos-infra (pasta argos-infra do repositório argos) — Terraform de Cloud Run, Cloud Build pela branch deploy, Artifact Registry, Firestore e SAs num projeto GCP próprio na mesma conta de faturamento, killswitch central no repositório gcp-finops — com análise de custo das cotas gratuitas divididas pela conta, conferência do que a aplicação precisa mudar para rodar no Cloud Run (CSP, limite de 32 MiB, disco em memória, variáveis, download de arquivos grandes), monitoramento das cotas na aplicação e passo a passo que nunca perde dados. Use quando o usuário pedir "criar a infra no GCP", "subir na mesma GCP do Argos", "deixar pronto para criar a infra", "quanto vai custar ter outro projeto" ou "incluir o projeto no finops".
+description: Prepara (sem aplicar) a infraestrutura GCP de um projeto no padrão do argos-infra (pasta argos-infra do repositório argos) — Terraform de Cloud Run, Cloud Build pela branch deploy, Artifact Registry, Firestore e SAs num projeto GCP próprio na mesma conta de faturamento, killswitch central no repositório gcp-finops — com análise de custo das cotas gratuitas divididas pela conta, conferência do que a aplicação precisa mudar para rodar no Cloud Run (CSP, limite de 32 MiB, disco em memória, variáveis, download de arquivos grandes), monitoramento das cotas na aplicação, domínio próprio opcional no front e passo a passo que nunca perde dados. Use quando o usuário pedir "criar a infra no GCP", "subir na mesma GCP do Argos", "deixar pronto para criar a infra", "quanto vai custar ter outro projeto" "incluir o projeto no finops" ou "configurar o domínio próprio no Cloud Run".
 argument-hint: [pasta do projeto]
 ---
 
@@ -73,6 +73,20 @@ Monte a tabela **Recurso | Cota gratuita | Escopo | Uso somado | Risco** e confi
   esvaziar o que tiver trava (`force_destroy = false`) só depois da cópia → `plan -destroy` → `destroy` → retirar do gcp-finops →
   `gcloud projects delete` → limpar fora da GCP (GitHub, Drive) → só então apagar state local.
 - Atualize as regras do projeto (AGENTS/CLAUDE) se elas proibiam nuvem/Terraform.
+
+### Domínio próprio (opcional)
+Só quando o usuário quiser abrir o front num endereço da empresa. O roteiro de referência é
+`<projetos>/iris/iris-infra/dominio.md`: copie-o para o `<projeto>-infra/`, troque os nomes e ligue-o ao README, `criar.md` e
+`excluir.md`.
+- **Ordem obrigatória**: TXT no DNS → verificação no Search Console com a conta que cria o mapeamento → mapeamento no Cloud Run →
+  CNAME para o destino que o mapeamento informar → certificado (até 24 horas). CNAME direto para a URL `run.app` não funciona.
+- O TXT fica no nome **sem** `www` (nome com CNAME não aceita outros registros). O DNS pode estar em outro projeto ou provedor.
+- Mapeamento e certificado não têm custo, mas o recurso é *preview*; o load balancer é a alternativa paga. Confira a situação atual
+  na documentação oficial.
+- Antes de liberar o endereço, confira CORS e CSP do projeto e os domínios autorizados do login externo, se houver.
+- Consultas (`nslookup`, `gcloud domains list-user-verified`, GET do mapeamento) são livres; criar o mapeamento só com pedido
+  explícito, e quem altera o DNS é o usuário ou o responsável pelo domínio. Não use `gcloud beta ... --quiet`: ele tenta instalar
+  o componente sem perguntar.
 
 ## 6. Validar e relatar
 1. `terraform init -backend=false && terraform validate && terraform fmt -check` em cada árvore (sem Terraform instalado:
