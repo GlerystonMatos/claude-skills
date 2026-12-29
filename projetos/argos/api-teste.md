@@ -16,3 +16,20 @@ Base: argos
   `NO_PROXY=.atlassian.net` se o Jira real for necessário (Google/Gemini continuam bloqueados).
 - **Log**: a linha "Armazenamento de dados: arquivos JSON em …scratchpad…".
 - `<chave sessão>` = `argos:sessao` (de `api/sessao.ts`).
+
+## Troca de versão com a aba aberta
+
+Rode quando a mudança tocar em carregamento sob demanda, `versao.json`, retomada da tela ou `App.tsx`. Substitui o passo 5 da base.
+
+1. Gere as versões com `npx vite build --emptyOutDir --outDir <scratchpad>/distA` (e `distB`, `distC`), cada uma com um `VITE_API_URL`
+   diferente, para mudar os nomes dos arquivos: `http://localhost:5190`, `http://127.0.0.1:5190` e `http://localhost:5190/`.
+2. `node <scripts>/servidor-versoes.mjs <scratchpad> 5191` imita o nginx (404 em `/assets/` que não existe). A sessão do passo 7 da base
+   vai para `<scratchpad>/sessao-teste.txt`. `/__trocar?v=distB` publica outra versão, `&sem` esconde o `versao.json` (sem download
+   antecipado) e `/__faltantes` lista os 404.
+3. Confira:
+   - **com** `versao.json`: abrir a versão A, publicar a B e abrir outra tela — nenhum 404 e a faixa de nova versão (a verificação tem
+     intervalo de 5 min: adiante o `performance.now` da página e dispare `visibilitychange`);
+   - Atualizar com um formulário preenchido pergunta antes, e Voltar mantém o texto; sem nada aberto, volta para a mesma tela;
+   - **com** `&sem` e uma versão ainda não aberta no navegador (o cache guarda os arquivos): tela que falta mostra "Atualizando o
+     Argos…" e reabre nela; parte que falta dentro de um formulário vira aviso sem apagar o que foi digitado; rascunho no chat impede
+     a recarga automática.
