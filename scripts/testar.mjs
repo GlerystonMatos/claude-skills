@@ -214,6 +214,7 @@ teste('sintaxe: scripts Node e PowerShell', () => {
     const powershell = [join(SKILLS, 'doc-sync', 'scripts', 'kb-tools.ps1'), join(CENTRAL, 'projetos', 'cargas', 'doc-sync', 'scripts', 'auditoria.ps1'),
         join(SKILLS, 'iniciar-dashboard-frt', 'scripts', 'instalar-alias.ps1'), join(SKILLS, 'iniciar-dashboard-frt', 'scripts', 'executar.ps1'),
         join(SKILLS, 'validar-xml-dfe', 'scripts', 'validar-xsd.ps1'), join(SKILLS, 'validar-xml-dfe', 'scripts', 'compilar-roundtrip.ps1'),
+        join(SKILLS, 'limpar-disco', 'scripts', 'medir-disco.ps1'), join(SKILLS, 'limpar-disco', 'scripts', 'compactar-docker.ps1'),
         join(CENTRAL, 'instalar.ps1'), join(CENTRAL, 'verificar-projetos.ps1')];
     const lista = powershell.map((p) => `'${p.replaceAll("'", "''")}'`).join(',');
     const comando = `$total = 0; foreach ($p in @(${lista})) { $e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($p, [ref]$null, [ref]$e); if ($e.Count) { Write-Output "$p : $($e[0].Message)"; $total += $e.Count } }; exit $total`;
@@ -403,6 +404,23 @@ teste('atualizar-repositorios: avança, alinha origem reescrita e preserva o tra
     esperar(hash(maquina, 'divergente') === local && saida.includes('divergente: DIVERGENTE'), `mexeu no divergente: ${saida}`);
     esperar(/orfao: ORFAO.*; 1 commit/.test(saida) && hash(maquina, 'orfao').length === 40, `órfão: ${saida}`);
     esperar(git(maquina, 'branch', '--show-current').saida.trim() === 'gm/projeto', `checkout final: ${saida}`);
+});
+
+teste('limpar-disco: mede sem alterar e não compacta sem autorização', () => {
+    const scripts = join(SKILLS, 'limpar-disco', 'scripts');
+    const ps = (script, ...argumentos) => rodar('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(scripts, script), ...argumentos]);
+    const pasta = join(temporaria, 'disco com espaço');
+    mkdirSync(join(pasta, 'grande'), { recursive: true });
+    mkdirSync(join(pasta, 'pequena'));
+    writeFileSync(join(pasta, 'grande', 'a.bin'), Buffer.alloc(30 * 1024 * 1024));
+    writeFileSync(join(pasta, 'pequena', 'b.txt'), 'b');
+    const medida = ps('medir-disco.ps1', '-Pasta', pasta, '-MinimoGB', '0.01');
+    esperar(medida.codigo === 0 && /0[.,]03 GB\s+grande/.test(medida.saida), `não mediu: ${medida.saida}`);
+    esperar(!/GB\s+pequena/.test(medida.saida), `listou abaixo do mínimo: ${medida.saida}`);
+    esperar(existsSync(join(pasta, 'grande', 'a.bin')) && existsSync(join(pasta, 'pequena', 'b.txt')), 'a medição alterou a pasta');
+    esperar(ps('medir-disco.ps1', '-Pasta', join(pasta, 'nao-existe')).codigo === 1, 'pasta inexistente deveria falhar');
+    const semAutorizacao = ps('compactar-docker.ps1');
+    esperar(semAutorizacao.codigo === 2 && semAutorizacao.saida.includes('-Autorizado'), `rodou sem autorização: ${semAutorizacao.saida}`);
 });
 
 rmSync(temporaria, { recursive: true, force: true });
