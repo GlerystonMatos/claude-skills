@@ -33,7 +33,7 @@ a base e a configuração. Sem configuração para o projeto (`SEM CONFIGURACAO`
 
 - **Base comum**: a configuração que começa com `Base: <repo>` herda `projetos/<repo>/padrao/<skill>.md`, o padrão que aquele
   projeto define para os outros, e só traz o que muda. Hoje há `projetos/argos/padrao/` (projetos .NET + React/MUI com armazenamento
-  em documentos), usado por argos e iris com `Base: argos`.
+  em documentos), usado por argos, iris e cargas-web com `Base: argos`.
 - **Scripts compartilhados** em `skills/<skill>/scripts/` (ex.: `api-teste/scripts/usuario-teste.mjs` e `copiar-postgres.mjs`); em
   `projetos/<repo>/<skill>/scripts/` fica só o que é de um projeto.
 - A configuração traz só o que a skill e o `CLAUDE.md` do projeto não dizem: itens de domínio, espelho de tipos, repositórios
