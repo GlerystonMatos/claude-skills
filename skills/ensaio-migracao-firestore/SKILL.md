@@ -45,6 +45,10 @@ prefixo das cópias de migração, o script de subida da API, as portas e o que 
 
 1. Extraia o backup (`Expand-Archive` no Windows; `unzip` pode não existir) numa pasta nova. Opcional e recomendado: acrescente um
    documento sintético acima de 1 MiB de cada tipo que o adaptador divide em blocos, para provar o limite de tamanho.
+   Os dados disponíveis **já passaram** pela migração (confira os passos aplicados no documento de controle)? Reconstrua o estado anterior
+   **numa cópia** em `<ensaio>`: volte cada documento convertido ao original guardado na cópia de migração (confira que ele está no
+   formato antigo), tire do controle os passos a ensaiar e apague essas cópias e os documentos criados só pela versão nova. Sem cópia
+   íntegra de algum deles, pare e peça um backup anterior. No relato, diga que o estado foi reconstruído.
 2. Limpe o emulador e rode **semear**.
 3. Para cada queda: suba a API, espere N segundos, encerre o processo da pasta do ensaio e rode
    `node <scripts-globais>/conferir-meio.mjs --porta <p> --projeto <proj> --origem <coleção antiga> --destino <coleção nova>
@@ -53,9 +57,13 @@ prefixo das cópias de migração, o script de subida da API, as portas e o que 
 4. Suba de novo até a API atender (o que a configuração disser) e rode **conferir**: toda referência igual no destino, ou convertida
    por passo novo com o original numa cópia íntegra; todo original com cópia íntegra; nada restando na origem.
 5. Confira também o que a configuração pedir (situação da migração, integridade) e meça o tempo de uma rodada sem quedas.
+6. **Versão antiga sobre dados migrados** (troca de revisão e rollback): num projeto `demo-…` separado, para não estragar a conferência,
+   use o código de `<ensaio>/producao` para carregar cada documento convertido e salvá-lo de volta pelo carregador dela. Campo novo
+   ilegível ou apagado na gravação não reprova a migração, mas é risco do deploy: relate o que se perde, diga se o deploy exige ninguém
+   usando e se o rollback exige restaurar o backup, e proponha registrar isso no roteiro de atualização do projeto.
 
 ## 4. Ao terminar
 
 Encerre a API e o emulador pelas portas, confirme que nada ficou rodando e relate: documentos conferidos, quedas e em que ponto,
-diferenças com a explicação de cada uma, problemas achados e corrigidos, tempo da rodada limpa e a limitação: a latência do Firestore
-real (e portanto o tempo no deploy) não é medida pelo emulador. A pasta `<ensaio>` fica para o próximo ensaio.
+diferenças com a explicação de cada uma, problemas achados e corrigidos, tempo da rodada limpa, o que a versão antiga faz com
+os dados migrados e a limitação: a latência do Firestore real (e portanto o tempo no deploy) não é medida pelo emulador. A pasta `<ensaio>` fica para o próximo ensaio.
