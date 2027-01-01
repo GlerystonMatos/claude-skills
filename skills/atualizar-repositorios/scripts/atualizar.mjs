@@ -1,115 +1,13 @@
-import { spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import {
+    alteracoesSemCommit, caminhoRelativo, CENTRAL, criarGit, curto, emAndamento, escolherRepositorios, lerConfiguracao, nomeDoRepositorio, opcao,
+    pastaDosProjetos, primeiraLinha,
+} from './comum.mjs';
 
-const CENTRAL = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const BRANCH_DE_TRABALHO = 'gm/projeto';
 const SIMULTANEOS = 8;
-const NIVEIS = 3;
-const LIMITE_FETCH = 180_000;
-const AMBIENTE = {
-    ...process.env,
-    GIT_TERMINAL_PROMPT: '0',
-    GCM_INTERACTIVE: 'never',
-    // O Git Bash define uma janela de senha que prenderia a rotina.
-    GIT_ASKPASS: '',
-    SSH_ASKPASS: '',
-    GIT_SSH_COMMAND: process.env.GIT_SSH_COMMAND ?? 'ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15',
-    // Servidor HTTP parado por 30 s derruba a conexão, em vez de prender a rotina.
-    GIT_CONFIG_COUNT: '2',
-    GIT_CONFIG_KEY_0: 'http.lowSpeedLimit',
-    GIT_CONFIG_VALUE_0: '1',
-    GIT_CONFIG_KEY_1: 'http.lowSpeedTime',
-    GIT_CONFIG_VALUE_1: '30',
-};
-
 const USO = 'Uso: node atualizar.mjs <ver|atualizar> [--pasta <projetos>] [--so <pasta,pasta>] [--config <pasta de configurações>]';
-
-function opcao(nome) {
-    const posicao = process.argv.indexOf(`--${nome}`);
-    return posicao < 0 ? undefined : process.argv[posicao + 1];
-}
-
-function pastaDosProjetos() {
-    const guardada = join(CENTRAL, '.pasta-projetos');
-    return existsSync(guardada) ? readFileSync(guardada, 'utf8').replace(/^\uFEFF/, '').trim() : 'C:\\Projetos';
-}
-
-function acharRepositorios(pasta, nivel = 1) {
-    return readdirSync(pasta, { withFileTypes: true })
-        .filter((item) => item.isDirectory() && item.name !== 'node_modules' && item.name !== '.git')
-        .flatMap((item) => {
-            const caminho = join(pasta, item.name);
-            if (existsSync(join(caminho, '.git'))) return [caminho];
-            try {
-                return nivel < NIVEIS ? acharRepositorios(caminho, nivel + 1) : [];
-            } catch {
-                return [];
-            }
-        });
-}
-
-// Linhas "Chave: valores" ou "Chave (pasta): valores"; a da pasta prevalece, para clones do mesmo repositório.
-function lerConfiguracao(arquivo, pasta) {
-    if (!existsSync(arquivo)) return null;
-    const texto = readFileSync(arquivo, 'utf8');
-    const lista = (chave) => {
-        const linhas = [...texto.matchAll(new RegExp(`^${chave}(?: \\(([^)]+)\\))?:[ \\t]*(.*)$`, 'gm'))];
-        const linha = linhas.find((l) => l[1] === pasta) ?? linhas.find((l) => !l[1]);
-        return (linha?.[2] ?? '').split(',').map((valor) => valor.trim()).filter(Boolean);
-    };
-    return {
-        ignorar: lista('Atualizar')[0] === 'não',
-        branches: [...new Set([...lista('Principais'), ...lista('Da máquina')])],
-        checkout: lista('Checkout')[0],
-        aliases: lista('Aliases'),
-    };
-}
-
-// No Windows, matar só o git deixa vivo o git-remote-https, que segura a saída aberta.
-function encerrar(processo) {
-    if (process.platform === 'win32') spawn('taskkill', ['/PID', String(processo.pid), '/T', '/F'], { stdio: 'ignore' });
-    else processo.kill('SIGKILL');
-}
-
-function criarGit(pasta) {
-    const executar = (argumentos, limite) => new Promise((resolver) => {
-        const processo = spawn('git', ['-C', pasta, ...argumentos], { env: AMBIENTE, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
-        let saida = '';
-        let erro = '';
-        let relogio;
-        const terminar = (ok, mensagem = erro) => {
-            clearTimeout(relogio);
-            resolver({ ok, saida: saida.trim(), erro: mensagem.trim() });
-        };
-        processo.stdout.setEncoding('utf8').on('data', (parte) => { saida += parte; });
-        processo.stderr.setEncoding('utf8').on('data', (parte) => { erro += parte; });
-        processo.on('error', (falha) => terminar(false, falha.message));
-        processo.on('close', (codigo) => terminar(codigo === 0));
-        if (limite) {
-            relogio = setTimeout(() => {
-                encerrar(processo);
-                terminar(false, `sem resposta em ${limite / 1000} s`);
-            }, limite);
-        }
-    });
-    const rodar = (...argumentos) => executar(argumentos);
-    const buscar = () => executar(['fetch', '--prune', '--quiet', 'origin'], LIMITE_FETCH);
-    const existe = async (ref) => (await rodar('show-ref', '--verify', '--quiet', ref)).ok;
-    return { rodar, buscar, existe };
-}
-
-const curto = (hash) => hash.slice(0, 8);
-const primeiraLinha = (texto) => texto.split(/\r?\n/).find((linha) => /fatal|error|not found/i.test(linha)) ?? texto.split(/\r?\n/)[0];
-
-async function emAndamento({ rodar }) {
-    for (const nome of ['rebase-merge', 'rebase-apply', 'MERGE_HEAD', 'CHERRY_PICK_HEAD']) {
-        const caminho = (await rodar('rev-parse', '--path-format=absolute', '--git-path', nome)).saida;
-        if (caminho && existsSync(caminho)) return true;
-    }
-    return false;
-}
 
 async function situacao({ rodar, existe }, branch) {
     const remoto = `refs/remotes/origin/${branch}`;
@@ -147,13 +45,12 @@ const DESCRICAO = {
 };
 
 async function processar(pasta, raiz, pastaConfig, alterar) {
-    const nome = relative(raiz, pasta).replaceAll('\\', '/');
+    const nome = caminhoRelativo(raiz, pasta);
     const linhas = [];
     const avisos = [];
     const fim = () => ({ nome, linhas, avisos });
     const git = criarGit(pasta);
-    const origem = (await git.rodar('remote', 'get-url', 'origin')).saida;
-    const repo = basename((origem || pasta).replace(/\/+$/, '')).replace(/\.git$/, '');
+    const { origem, repo } = await nomeDoRepositorio(git, pasta);
     const config = lerConfiguracao(join(pastaConfig, repo, 'atualizar-repositorios.md'), basename(pasta));
     if (config?.ignorar) {
         linhas.push('fora da rotina pela configuração');
@@ -187,20 +84,26 @@ async function processar(pasta, raiz, pastaConfig, alterar) {
     const branches = [...new Set([...config.branches, ...(temTrabalho ? [BRANCH_DE_TRABALHO] : [])])];
     const destino = temTrabalho ? BRANCH_DE_TRABALHO : config.checkout;
     const atual = async () => (await git.rodar('branch', '--show-current')).saida;
-    const pendentes = async () => (await git.rodar('status', '--porcelain')).saida.split(/\r?\n/).filter(Boolean).length;
-    const sujo = await pendentes();
-    if (sujo) avisos.push(`${sujo} alteração(ões) sem commit, mantida(s)`);
+    const sujo = await alteracoesSemCommit(git);
+    if (sujo) {
+        avisos.push(`PULADO: ${sujo} alteração(ões) sem commit; nada alterado`);
+        return fim();
+    }
+    const retidos = [];
+    for (const branch of branches) {
+        const { tipo, frente, atras } = await situacao(git, branch);
+        if (tipo === 'a-enviar') retidos.push(`${branch}: ${frente} commit(s) só na máquina, a enviar`);
+        if (tipo === 'divergente') retidos.push(`${branch}: DIVERGENTE, ${frente} só na máquina e ${atras} só na origem`);
+    }
+    if (retidos.length) {
+        avisos.push(...retidos, 'PULADO: há commit não enviado; nada alterado');
+        return fim();
+    }
 
     if (config.aliases.length) {
-        const estados = await Promise.all(branches.map((branch) => situacao(git, branch)));
-        const seguro = !sujo && estados.every((estado) => estado.tipo !== 'divergente');
         for (const alias of config.aliases) {
             if (!(await git.rodar('config', '--get', `alias.${alias}`)).ok) {
                 avisos.push(`alias ${alias} não existe nesta máquina: atualização feita sem ele`);
-                continue;
-            }
-            if (!seguro) {
-                avisos.push(`alias ${alias} não usado: há alteração sem commit ou branch divergente`);
                 continue;
             }
             linhas.push(`${alterar ? 'rodou' : 'rodaria'} git ${alias}`);
@@ -247,7 +150,7 @@ async function processar(pasta, raiz, pastaConfig, alterar) {
     const agora = await atual();
     if (destino && agora !== destino) {
         if (!alterar) linhas.push(`checkout: ${agora} -> ${destino}`);
-        else if (await pendentes()) avisos.push(`checkout mantido em ${agora || 'HEAD solto'} por causa das alterações sem commit (seria ${destino})`);
+        else if (await alteracoesSemCommit(git)) avisos.push(`checkout mantido em ${agora || 'HEAD solto'} por causa das alterações sem commit (seria ${destino})`);
         else {
             const troca = await git.rodar('checkout', '--quiet', destino, '--');
             if (!troca.ok) avisos.push(`checkout em ${destino} falhou: ${primeiraLinha(troca.erro)}`);
@@ -267,9 +170,7 @@ if (!existsSync(raiz)) {
     console.log(`ERRO: a pasta ${raiz} não existe.`);
     process.exit(2);
 }
-const so = opcao('so')?.split(',').map((nome) => nome.trim().toLowerCase());
-const repositorios = acharRepositorios(raiz)
-    .filter((pasta) => !so || so.includes(basename(pasta).toLowerCase()) || so.includes(relative(raiz, pasta).replaceAll('\\', '/').toLowerCase()));
+const repositorios = escolherRepositorios(raiz, opcao('so'));
 if (!repositorios.length) {
     console.log('ERRO: nenhum repositório encontrado.');
     process.exit(2);

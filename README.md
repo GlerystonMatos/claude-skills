@@ -67,6 +67,8 @@ nada**; só avisa:
 - Mexeu num script? Rode `node scripts/testar.mjs` (ou o `verificar-projetos.ps1`, que roda tudo); script novo ganha teste lá.
 - Tudo vale para o Claude Code e para o Codex: scripts chamados pela pasta da própria skill (nunca `~/.claude/...`), em Node ou
   PowerShell (não em Python), e perguntas e automação do navegador descritas sem depender de ferramenta exclusiva de um dos dois.
+- O que é só de uma máquina fica na raiz, fora do git: `.pasta-projetos` e `.processos-maquina.json` (quais processos da
+  `atualizar-repositorios` rodam nela e o último commit instalado).
 - Caminhos de outros repositórios usam `<projetos>`, a pasta dos projetos da máquina (`.pasta-projetos`, ou `C:\Projetos`).
 
 ## Licença

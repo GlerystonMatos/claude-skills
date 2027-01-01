@@ -395,15 +395,70 @@ teste('atualizar-repositorios: avança, alinha origem reescrita e preserva o tra
 
     writeFileSync(join(maquina, 'pendente.txt'), 'x');
     const sujo = executar('atualizar');
-    esperar(git(maquina, 'branch', '--show-current').saida.trim() === 'main', `trocou de branch com alteração pendente: ${sujo.saida}`);
+    esperar(hash(maquina, 'main') === antes && git(maquina, 'branch', '--show-current').saida.trim() === 'main' && sujo.saida.includes('PULADO: 1 '), `mexeu com alteração pendente: ${sujo.saida}`);
     rmSync(join(maquina, 'pendente.txt'));
+    const retido = executar('atualizar');
+    esperar(hash(maquina, 'main') === antes && hash(maquina, 'divergente') === local && retido.saida.includes('divergente: DIVERGENTE'), `mexeu com commit não enviado: ${retido.saida}`);
+    writeFileSync(join(config, 'repo-x', 'atualizar-repositorios.md'), 'Principais: main\nDa máquina: reescrito\nCheckout: main\n');
     const { saida } = executar('atualizar');
     for (const branch of ['main', 'reescrito', 'gm/projeto']) {
         esperar(hash(maquina, branch) === hash(origem, branch), `${branch} não ficou igual à origem: ${sujo.saida}${saida}`);
     }
-    esperar(hash(maquina, 'divergente') === local && saida.includes('divergente: DIVERGENTE'), `mexeu no divergente: ${saida}`);
+    esperar(hash(maquina, 'divergente') === local && saida.includes('divergente: FORA DA CONFIGURACAO'), `mexeu no divergente: ${saida}`);
     esperar(/orfao: ORFAO.*; 1 commit/.test(saida) && hash(maquina, 'orfao').length === 40, `órfão: ${saida}`);
     esperar(git(maquina, 'branch', '--show-current').saida.trim() === 'gm/projeto', `checkout final: ${saida}`);
+});
+
+teste('atualizar-repositorios: processo só com autorização, árvore limpa e commit novo', () => {
+    const base = join(temporaria, 'processos');
+    const [projetos, config, origem] = [join(base, 'projetos'), join(base, 'config'), join(base, 'repo-p.git')];
+    const maquina = join(projetos, 'repo-p');
+    for (const pasta of [origem, projetos, join(config, 'repo-p')]) mkdirSync(pasta, { recursive: true });
+    git(origem, 'init', '-q', '--bare', '-b', 'main');
+    rodar('git', ['clone', '-q', origem, maquina]);
+    git(maquina, 'checkout', '-q', '-b', 'main');
+    const execucoes = join(base, 'execucoes.txt');
+    const publicar = (conteudo) => {
+        writeFileSync(join(maquina, 'instalar.ps1'), conteudo);
+        git(maquina, 'add', '.');
+        git(maquina, 'commit', '-q', '-m', 'instalador');
+        git(maquina, 'push', '-q', '-u', 'origin', 'main');
+    };
+    const registrar = "Add-Content -LiteralPath (Join-Path $PSScriptRoot '..\\..\\execucoes.txt') -Value 'x'\n";
+    const vezes = () => (existsSync(execucoes) ? readFileSync(execucoes, 'utf8').trim().split(/\r?\n/).length : 0);
+    const configurar = (processo) => writeFileSync(join(config, 'repo-p', 'atualizar-repositorios.md'), `Principais: main\nCheckout: main\nProcesso: ${processo}\n`);
+    const script = join(SKILLS, 'atualizar-repositorios', 'scripts', 'processos.mjs');
+    const executar = (...argumentos) => node(script, [...argumentos, '--pasta', projetos, '--config', config, '--estado', join(base, 'estado.json')]);
+    const confere = (resultado, texto, total) => esperar(resultado.saida.includes(texto) && vezes() === total, `esperava "${texto}" e ${total} execução(ões), houve ${vezes()}: ${resultado.saida}`);
+
+    publicar(registrar);
+    configurar('instalar.ps1');
+    confere(executar('ver'), 'PERGUNTAR: instalar.ps1', 0);
+    confere(executar('executar', 'repo-p'), 'não autorizado', 0);
+    executar('decidir', 'repo-p', 'não');
+    confere(executar('ver'), 'NAO nesta máquina', 0);
+    confere(executar('executar', 'repo-p'), 'não autorizado', 0);
+    executar('decidir', 'repo-p', 'sim');
+    writeFileSync(join(maquina, 'pendente.txt'), 'x');
+    confere(executar('ver'), 'PULADO: 1 alteração', 0);
+    confere(executar('executar', 'repo-p'), 'PULADO', 0);
+    rmSync(join(maquina, 'pendente.txt'));
+    confere(executar('executar', 'repo-p'), 'feito', 1);
+    confere(executar('ver'), 'EM DIA', 1);
+    confere(executar('executar', 'repo-p'), 'já em dia', 1);
+
+    publicar(`${registrar}exit 3\n`);
+    const falha = executar('executar', 'repo-p');
+    confere(falha, 'FALHOU', 2);
+    esperar(falha.codigo === 1, 'a falha deveria sair com 1');
+    confere(executar('ver'), 'EXECUTAR: instalar.ps1', 2);
+    git(maquina, 'commit', '-q', '--allow-empty', '-m', 'não enviado');
+    confere(executar('executar', 'repo-p'), 'não está igual à origem', 2);
+    git(maquina, 'push', '-q');
+    configurar('skill sincronizar-gitconfig');
+    confere(executar('ver'), 'PERGUNTAR: skill', 2);
+    executar('decidir', 'repo-p', 'sim');
+    confere(executar('ver'), 'USAR A SKILL sincronizar-gitconfig', 2);
 });
 
 teste('limpar-disco: mede sem alterar e não compacta sem autorização', () => {

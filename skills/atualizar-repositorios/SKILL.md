@@ -1,25 +1,25 @@
 ---
 name: atualizar-repositorios
-description: Atualiza de uma vez todos os repositórios git da pasta dos projetos — busca a origem, avança os branches principais e os da máquina definidos para cada repositório, sem merge e sem perder trabalho local, usa os aliases prfull* onde configurado e termina no branch escolhido (gm/projeto sempre que existir). As escolhas ficam no repositório claude-skills (projetos/<repo>/atualizar-repositorios.md); repositório ou branch novo é perguntado um a um. Também aponta branches locais apagados na origem e pergunta antes de apagar. Use quando o usuário pedir "atualize todos os repositórios", "atualize os projetos", "dê pull em tudo" ou "traga tudo da origem".
+description: Atualiza de uma vez todos os repositórios git da pasta dos projetos — busca a origem, avança os branches definidos para cada repositório, sem merge, usa os aliases prfull* onde configurado e termina no branch escolhido (gm/projeto sempre que existir); repositório com alteração sem commit ou commit não enviado não é tocado. Depois instala ou roda o processo de cada projeto (ex.: instalar.ps1, sincronizar o gitconfig), perguntando antes e guardando a decisão por máquina. As escolhas ficam no repositório claude-skills (projetos/<repo>/atualizar-repositorios.md). Também aponta branches locais apagados na origem e pergunta antes de apagar. Use quando o usuário pedir "atualize todos os repositórios", "atualize os projetos", "atualize e instale", "dê pull em tudo", "traga tudo da origem" ou quiser mudar o que é instalado nesta máquina.
 ---
 
 # Atualizar os repositórios
 
-Script: `node "<pasta desta skill>/scripts/atualizar.mjs" <ver|atualizar> [--so <pasta,pasta>] [--pasta <projetos>]`. Procura os
-repositórios até 3 níveis abaixo da pasta dos projetos (`.pasta-projetos` do `claude-skills`, ou `C:\Projetos`) e trata 8 ao mesmo
-tempo. Sai com 1 quando há `AVISO`, o que não é falha: leia os avisos.
+Script da atualização: `node "<pasta desta skill>/scripts/atualizar.mjs" <ver|atualizar> [--so <pasta,pasta>] [--pasta <projetos>]`.
+Procura os repositórios até 3 níveis abaixo da pasta dos projetos (`.pasta-projetos` do `claude-skills`, ou `C:\Projetos`) e trata 8
+ao mesmo tempo. Sai com 1 quando há `AVISO`, o que não é falha: leia os avisos.
 
 ## 1. Atualizar
 
-Antes, atualize o `claude-skills` (`git fetch` e `git pull --ff-only`), para usar as escolhas feitas em outra máquina. Depois rode
-`atualizar`; `ver` só busca a origem e mostra o que mudaria, para quando o usuário quiser conferir antes.
+Antes, se o `claude-skills` não tiver alteração sem commit, atualize-o (`git fetch` e `git pull --ff-only`), para usar as
+escolhas feitas em outra máquina. Depois rode `atualizar`; `ver` só busca a origem e mostra o que mudaria, para quando o usuário quiser conferir antes.
 
 O que o script garante:
 
-- branch atrás da origem avança direto; com commits não enviados, não é alterado;
+- alteração sem commit (inclusive arquivo novo) ou commit não enviado num branch configurado: o repositório inteiro é pulado;
+- branch atrás da origem avança direto;
 - origem reescrita (rebase feito em outra máquina) é alinhada só quando tudo o que há no branch local já esteve publicado; o hash
   anterior aparece na saída;
-- alterações sem commit são mantidas, e nesse caso o checkout não muda de branch;
 - fetch com falha ou rebase/merge em andamento: o repositório não é tocado.
 
 **Regra geral do usuário**: onde existir `gm/projeto`, na máquina ou na origem, ele é atualizado (criado, se preciso) e o último
@@ -32,6 +32,7 @@ checkout fica nele, mesmo que a configuração diga outro.
 | `SEM CONFIGURACAO` | Passo 3 para esse repositório. |
 | `FORA DA CONFIGURACAO` | Pergunte se o branch entra em `Da máquina`. |
 | `ORFAO` | Mostre os commits que só existem na máquina (`git log <branch> --not --remotes=origin`) e pergunte antes de apagar. Autorizado: `git branch -D <branch>`, informando o hash, e tire o branch da configuração (se era o `Checkout`, pergunte o novo). |
+| `PULADO` | Informe o motivo. Não faça commit, stash nem descarte para liberar o repositório. |
 | `DIVERGENTE` | Mostre os commits dos dois lados e ofereça a skill `validar-rebase`. |
 | `a enviar` | Só informe; não faça push. |
 | fetch falhou | Informe o motivo (acesso, senha, rede); não peça nem guarde senha. |
@@ -52,10 +53,29 @@ Aliases: prfullmainhom
 
 - `Da máquina` e `Aliases` são opcionais. Os aliases rodam na ordem escrita, antes do resto; use só quando o usuário pedir.
 - `Checkout (<pasta>):` e `Aliases (<pasta>):` valem só para aquela pasta, quando o mesmo repositório está clonado em duas.
+- `Processo`, opcional: o que fazer depois de atualizar. `instalar.ps1` (script `.ps1` do repositório) ou `skill <nome>`.
 - `Atualizar: não` deixa o repositório fora da rotina.
 
 Depois rode `atualizar --so <pasta>` e siga as regras do `claude-skills` (LF, commit com a `texto-commit` e push).
 
-## 4. Relatório
+## 4. Processo de cada projeto
 
-O que avançou, os branches criados ou alinhados (com o hash anterior), os repositórios que falharam e o que ficou pendente.
+Depois da atualização, rode `node "<pasta desta skill>/scripts/processos.mjs" ver` (aceita `--so`), que lista os repositórios com
+`Processo`. Não siga com um repositório cujo fetch falhou no passo 1.
+
+| Situação | O que fazer |
+|---|---|
+| `PERGUNTAR` | Pergunte, um projeto por vez, se o processo deve ser feito nesta máquina, dizendo o que ele faz. Grave com `processos.mjs decidir <pasta> <sim\|não>` e, se for sim, siga a linha abaixo que couber. |
+| `EXECUTAR` | `processos.mjs executar <pasta>`. Já foi autorizado nesta máquina: não pergunte de novo. |
+| `USAR A SKILL` | Use a skill indicada, com as perguntas dela. |
+| `EM DIA`, `NAO` | Nada a fazer. |
+| `PULADO` | Só informe o motivo. |
+
+A decisão vale só para esta máquina (`.processos-maquina.json` na raiz do `claude-skills`, fora do git) e é perguntada de novo se o
+`Processo` mudar na configuração. Para trocá-la, quando o usuário pedir, use `decidir`. O script instala só quando o commit mudou
+desde a última instalação com sucesso; se falhar, mostre o erro e ele tenta de novo na próxima vez.
+
+## 5. Relatório
+
+O que avançou, o que foi instalado ou processado, os branches criados ou alinhados (com o hash anterior), os repositórios que
+falharam e o que ficou pendente.
