@@ -426,7 +426,7 @@ teste('atualizar-repositorios: processo só com autorização, árvore limpa e c
     };
     const registrar = "Add-Content -LiteralPath (Join-Path $PSScriptRoot '..\\..\\execucoes.txt') -Value 'x'\n";
     const vezes = () => (existsSync(execucoes) ? readFileSync(execucoes, 'utf8').trim().split(/\r?\n/).length : 0);
-    const configurar = (processo) => writeFileSync(join(config, 'repo-p', 'atualizar-repositorios.md'), `Principais: main\nCheckout: main\nProcesso: ${processo}\n`);
+    const configurar = (processo) => writeFileSync(join(config, 'repo-p', 'atualizar-repositorios.md'), `Principais: main\nCheckout: main\nProcesso: outro.ps1\nProcesso (REPO-P): ${processo}\n`);
     const script = join(SKILLS, 'atualizar-repositorios', 'scripts', 'processos.mjs');
     const executar = (...argumentos) => node(script, [...argumentos, '--pasta', projetos, '--config', config, '--estado', join(base, 'estado.json')]);
     const confere = (resultado, texto, total) => esperar(resultado.saida.includes(texto) && vezes() === total, `esperava "${texto}" e ${total} execução(ões), houve ${vezes()}: ${resultado.saida}`);

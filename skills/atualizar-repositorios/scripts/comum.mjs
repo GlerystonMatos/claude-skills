@@ -52,7 +52,7 @@ export function lerConfiguracao(arquivo, pasta) {
     const texto = readFileSync(arquivo, 'utf8');
     const lista = (chave) => {
         const linhas = [...texto.matchAll(new RegExp(`^${chave}(?: \\(([^)]+)\\))?:[ \\t]*(.*)$`, 'gm'))];
-        const linha = linhas.find((l) => l[1] === pasta) ?? linhas.find((l) => !l[1]);
+        const linha = linhas.find((l) => l[1]?.toLowerCase() === pasta.toLowerCase()) ?? linhas.find((l) => !l[1]);
         return (linha?.[2] ?? '').split(',').map((valor) => valor.trim()).filter(Boolean);
     };
     return {
