@@ -14,12 +14,12 @@ const AMBIENTE = {
     GIT_ASKPASS: '',
     SSH_ASKPASS: '',
     GIT_SSH_COMMAND: process.env.GIT_SSH_COMMAND ?? 'ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15',
-    // Servidor HTTP parado por 30 s derruba a conexão, em vez de prender a rotina.
+    // Servidor HTTP parado por 120 s derruba a conexão; menos que isso corta o de repositório grande, que demora a começar a enviar.
     GIT_CONFIG_COUNT: '2',
     GIT_CONFIG_KEY_0: 'http.lowSpeedLimit',
     GIT_CONFIG_VALUE_0: '1',
     GIT_CONFIG_KEY_1: 'http.lowSpeedTime',
-    GIT_CONFIG_VALUE_1: '30',
+    GIT_CONFIG_VALUE_1: '120',
 };
 
 export function opcao(nome) {
